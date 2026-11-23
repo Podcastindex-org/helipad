@@ -4,7 +4,7 @@
     <th>Amount</th>
     <th class="d-none d-md-table-cell">Last Request</th>
     <th class="d-none d-sm-table-cell">Enabled</th>
-    <th class="text-right">Action</th>
+    <th class="text-end">Action</th>
   </tr>
 </thead>
 
@@ -28,7 +28,7 @@
       {{#if enabled }}✔{{/if}}
       {{#unless enabled }}❌{{/unless}}
     </td>
-    <td class="text-right">
+    <td class="text-end">
       <button
           class="btn btn-sm btn-primary"
           hx-get="/settings/webhooks/{{ index }}"
@@ -36,7 +36,6 @@
           hx-trigger="click"
           data-bs-toggle="modal"
           data-bs-target="#modals-here"
-          hx-on::after-request="$('#modals-here').modal()"
       >
           Edit
       </button>

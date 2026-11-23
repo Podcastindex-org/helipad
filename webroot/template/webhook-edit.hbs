@@ -18,25 +18,23 @@
       {{else}}
         <h5 class="modal-title">Add Webhook</h5>
       {{/if}}
-      <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-        <span aria-hidden="true">&times;</span>
-      </button>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
     </div>
     <div class="modal-body">
-      <div class="form-group">
+      <div class="mb-3">
         <label for="edit-wh-url">URL</label>
         <input name="url" type="text" class="form-control" id="edit-wh-url" value="{{ webhook.url }}">
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label for="edit-wh-auth">Authorization token</label>
         <input name="token" type="text" class="form-control" id="edit-wh-auth" aria-describedby="edit-wh-auth-help" value="{{ webhook.token }}">
         <small id="edit-wh-auth-help" class="form-text text-muted">This will be passed in the <em>Authorization: Bearer</em> header to your URL.</small>
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label>Trigger on amount</label>
 
-        <div class="form-inline">
-          <select id="edit-wh-equality" name="equality" class="form-control w-auto">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <select id="edit-wh-equality" name="equality" class="form-select w-auto">
             <option value=""{{#if equality.any}} selected{{/if}}>Any amount</option>
             <option value="="{{#if equality.eq}} selected{{/if}}>Equal to</option>
             <option value="=~"{{#if equality.in}} selected{{/if}}>Contains</option>
@@ -47,7 +45,7 @@
         </div>
 
       </div>
-      <div class="form-group">
+      <div class="mb-3">
         <label>Trigger on:</label>
 
         <div class="form-check">
@@ -89,7 +87,7 @@
         >
         <label class="form-check-label" for="edit-wh-enabled">Enabled</label>
       </div>
-      <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
       <button type="submit" class="btn btn-success">Save changes</button>
     </div>
   </div>

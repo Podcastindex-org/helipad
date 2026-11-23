@@ -5,7 +5,7 @@
     <th>Description</th>
     <th>Emoji</th>
     <th>Sound</th>
-    <th class="text-right">
+    <th class="text-end">
     </th>
   </tr>
 </thead>
@@ -39,7 +39,7 @@
         </a>
       {{/if}}
     </td>
-    <td class="align-middle text-right">
+    <td class="align-middle text-end">
       <button
           class="btn btn-sm btn-primary"
           hx-get="/settings/numerology/{{ index }}"
@@ -47,7 +47,6 @@
           hx-trigger="click"
           data-bs-toggle="modal"
           data-bs-target="#modals-here"
-          hx-on::after-request="$('#modals-here').modal()"
       >
           Edit
       </button>

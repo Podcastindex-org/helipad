@@ -2,9 +2,36 @@ html, body {
     background-color: #2b2b2b;
 }
 
+/* Bootstrap 4 left links plain and underlined them on hover. */
+a {
+    text-decoration: none;
+}
+a:hover {
+    text-decoration: underline;
+}
+a.btn:hover,
+.nav-link:hover,
+.dropdown-item:hover,
+.page-link:hover {
+    text-decoration: none;
+}
+
 .container {
     max-width: 960px;
     margin: auto;
+}
+
+/* Centered dialogs are flex items, so a long URL in a cell
+   stretches the whole modal. Let the content shrink and wrap. */
+.modal-content,
+.modal-body {
+    min-width: 0;
+}
+.modal-body th {
+    white-space: nowrap;
+}
+.modal-body td {
+    overflow-wrap: anywhere;
 }
 
 .btn-no-outline:focus {
@@ -183,6 +210,10 @@ img {
     margin-bottom: 0.5rem;
 }
 
+.podcast_episode {
+    font-size: 0.9rem;
+}
+
 .mesgs {
     padding: 0px 5px 0 15px;
     width: 100%;
@@ -195,6 +226,10 @@ img {
     color: black;
     padding: 5px 10px 15px 12px;
     width: 100%;
+}
+
+.boost-message {
+    overflow-wrap: anywhere;
 }
 
 .boost-gif {
@@ -315,7 +350,7 @@ img {
 }
 
 .csv a {
-    color: var(--blue);
+    color: var(--bs-blue);
 }
 
 .csv a:hover {
@@ -428,6 +463,14 @@ ul.navButtons li a[aria-selected="true"] {
     display: flex;
     align-items: center;
     justify-self: end;
+}
+
+a.reply-to-boost {
+    text-decoration: none;
+}
+
+a.reply-to-boost:hover {
+    text-decoration: underline;
 }
 
 .send-reply-title,

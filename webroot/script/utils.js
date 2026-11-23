@@ -256,8 +256,7 @@ function showToast(message, type = 'info') {
 
     // Add close button
     const closeBtn = document.createElement('button')
-    closeBtn.className = 'close text-white ml-3'
-    closeBtn.innerHTML = '<span>&times;</span>'
+    closeBtn.className = 'btn-close btn-close-white ms-3'
     closeBtn.style.cssText = 'float: right; margin-top: -2px;'
     closeBtn.onclick = () => toast.remove()
     toast.appendChild(closeBtn)

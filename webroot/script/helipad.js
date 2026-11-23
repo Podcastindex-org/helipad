@@ -221,7 +221,7 @@ $(document).ready(function () {
 
             if (Object.keys(boostTlv).length > 0) {
                 boostTimestamp = `
-                <a href="#" style="color: blue" data-toggle="modal" data-target="#boostInfo">
+                <a href="#" style="color: blue" data-bs-toggle="modal" data-bs-target="#boostInfo">
                     ${boostTimestamp}
                 </a>`;
             }
@@ -236,7 +236,7 @@ $(document).ready(function () {
                 <span class="app">
                     <a href="${appIconHref}"><img src="${appIconUrl}" title="${boostApp}" alt="${boostApp}"></a>
                 </span>
-                <div class="pull-right text-right">
+                <div class="float-end text-end">
                     <time class="time_date" datetime="${dateTime}" title="${localDateTime}">
                         ${boostTimestamp}
                     </time>
@@ -688,9 +688,7 @@ $(document).ready(function () {
             <div class="modal-content">
               <div class="modal-header">
                 <h5 class="modal-title">${name} Info</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                  <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
               </div>
               <div class="modal-body">
                 <table class="table table-sm table-borderless">
@@ -701,7 +699,7 @@ $(document).ready(function () {
                 <div class="flex-fill">
                     <a id="download-tlv" href="#" target="_blank">Download TLV</a>
                 </div>
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
               </div>
             </div>
           </div>
@@ -759,25 +757,23 @@ $(document).ready(function () {
               <form id="reply-form" class="needs-validation">
                 <div class="modal-header">
                   <h5 class="modal-title">Reply to Boost</h5>
-                  <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                  </button>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                  <div class="form-group row">
+                  <div class="mb-3 row">
                     <label for="recipient-name" class="col-sm-2 col-form-label">Recipient:</label>
                     <div class="col-sm-10 col-form-label text-truncate">
                         <div id="recipient-name"></div>
                         <small id="recipient-addr" class="text-black-50"></small>
                     </div>
                   </div>
-                  <div class="form-group row">
+                  <div class="mb-3 row">
                     <label for="sender-name" class="col-sm-2 col-form-label">Sender:</label>
                     <div class="col-sm-10">
                       <input id="sender-name" name="sender" type="text" class="form-control" placeholder="anonymous">
                     </div>
                   </div>
-                  <div class="form-group row">
+                  <div class="mb-3 row">
                     <label for="sat-amt" class="col-sm-2 col-form-label">Sats:</label>
                     <div class="col-sm-10">
                       <input id="sat-amt" name="sats" type="number" class="form-control w-auto" placeholder="sats" min="1" required>
@@ -786,7 +782,7 @@ $(document).ready(function () {
                       </div>
                     </div>
                   </div>
-                  <div class="form-group row ${window.webln ? '' : 'd-none'}">
+                  <div class="mb-3 row ${window.webln ? '' : 'd-none'}">
                     <label for="send-from" class="col-sm-2 col-form-label pt-0">Send from:</label>
                     <div class="col-sm-10">
                       <div class="form-check form-check-inline send-from-node-option">
@@ -799,7 +795,7 @@ $(document).ready(function () {
                       </div>
                     </div>
                   </div>
-                  <div class="form-group">
+                  <div class="mb-3">
                     <label for="message-text" class="col-form-label">Message:</label>
                     <textarea id="message-text" name="message" class="form-control" style="height: 8em;" maxlength="500"></textarea>
                     <span id="message-chars">500</span> characters remaining
@@ -807,17 +803,17 @@ $(document).ready(function () {
                 </div>
                 <div class="modal-footer">
                   <input id="reply-index" name="index" type="hidden" value="" required>
-                  <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                   <button id="send-reply" class="btn btn-primary" type="button">
                     <div class="send-reply-title">
-                      <svg class="mr-1" xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 512 512" fill="currentColor">
+                      <svg class="me-1" xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 512 512" fill="currentColor">
                         <!--! Font Awesome Free 6.4.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2023 Fonticons, Inc. -->
                         <path d="M156.6 384.9L125.7 354c-8.5-8.5-11.5-20.8-7.7-32.2c3-8.9 7-20.5 11.8-33.8L24 288c-8.6 0-16.6-4.6-20.9-12.1s-4.2-16.7 .2-24.1l52.5-88.5c13-21.9 36.5-35.3 61.9-35.3l82.3 0c2.4-4 4.8-7.7 7.2-11.3C289.1-4.1 411.1-8.1 483.9 5.3c11.6 2.1 20.6 11.2 22.8 22.8c13.4 72.9 9.3 194.8-111.4 276.7c-3.5 2.4-7.3 4.8-11.3 7.2v82.3c0 25.4-13.4 49-35.3 61.9l-88.5 52.5c-7.4 4.4-16.6 4.5-24.1 .2s-12.1-12.2-12.1-20.9V380.8c-14.1 4.9-26.4 8.9-35.7 11.9c-11.2 3.6-23.4 .5-31.8-7.8zM384 168a40 40 0 1 0 0-80 40 40 0 1 0 0 80z"/>
                       </svg>
                       Boost
                     </div>
                     <div class="send-reply-loading">
-                      <span class="spinner mr-1"></span>
+                      <span class="spinner me-1"></span>
                       Boosting
                     </div>
                   </button>
@@ -982,20 +978,20 @@ $(document).ready(function () {
     function renderReplyButton(index, replySent) {
         let className = 'btn-outline-primary';
         let title = 'Reply';
-        let icon = `<svg class="mr-1" xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 512 512" fill="currentColor"><!--!Font Awesome Free 6.5.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M205 34.8c11.5 5.1 19 16.6 19 29.2v64H336c97.2 0 176 78.8 176 176c0 113.3-81.5 163.9-100.2 174.1c-2.5 1.4-5.3 1.9-8.1 1.9c-10.9 0-19.7-8.9-19.7-19.7c0-7.5 4.3-14.4 9.8-19.5c9.4-8.8 22.2-26.4 22.2-56.7c0-53-43-96-96-96H224v64c0 12.6-7.4 24.1-19 29.2s-25 3-34.4-5.4l-160-144C3.9 225.7 0 217.1 0 208s3.9-17.7 10.6-23.8l160-144c9.4-8.5 22.9-10.6 34.4-5.4z"/></svg>`;
+        let icon = `<svg class="me-1" xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 512 512" fill="currentColor"><!--!Font Awesome Free 6.5.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M205 34.8c11.5 5.1 19 16.6 19 29.2v64H336c97.2 0 176 78.8 176 176c0 113.3-81.5 163.9-100.2 174.1c-2.5 1.4-5.3 1.9-8.1 1.9c-10.9 0-19.7-8.9-19.7-19.7c0-7.5 4.3-14.4 9.8-19.5c9.4-8.8 22.2-26.4 22.2-56.7c0-53-43-96-96-96H224v64c0 12.6-7.4 24.1-19 29.2s-25 3-34.4-5.4l-160-144C3.9 225.7 0 217.1 0 208s3.9-17.7 10.6-23.8l160-144c9.4-8.5 22.9-10.6 34.4-5.4z"/></svg>`;
 
         if (replySent) {
             className = 'btn-link text-primary';
             title = 'Replied';
-            icon = `<svg class="mr-1" xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 448 512" fill="currentColor"><!--!Font Awesome Free 6.5.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/></svg>`;
+            icon = `<svg class="me-1" xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 448 512" fill="currentColor"><!--!Font Awesome Free 6.5.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/></svg>`;
         }
 
         $('div.outgoing_msg[data-msgid=' + index + '] .reply-to-boost-div').html(`
             <a
                 href="#"
                 class="reply-to-boost btn btn-sm ${className} position-relative d-inline-flex align-items-center"
-                data-toggle="modal"
-                data-target="#replyModal"
+                data-bs-toggle="modal"
+                data-bs-target="#replyModal"
             >
                 ${icon} ${title}
             </a>
@@ -1003,14 +999,14 @@ $(document).ready(function () {
     }
 
     function renderFetchMetadataButton(index) {
-        const loadingIcon = `<svg class="mr-1 fa-spin" xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 512 512" fill="currentColor"><!--!Font Awesome Free v6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.--><path d="M304 48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zm0 416a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM48 304a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm464-48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM142.9 437A48 48 0 1 0 75 369.1 48 48 0 1 0 142.9 437zm0-294.2A48 48 0 1 0 75 75a48 48 0 1 0 67.9 67.9zM369.1 437A48 48 0 1 0 437 369.1 48 48 0 1 0 369.1 437z"/></svg>`;
-        const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" class="mr-1" height="1em" fill="currentColor"><!--!Font Awesome Free v7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc.--><path d="M256 32c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 210.7-41.4-41.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l96 96c12.5 12.5 32.8 12.5 45.3 0l96-96c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 242.7 256 32zM64 320c-35.3 0-64 28.7-64 64l0 32c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-32c0-35.3-28.7-64-64-64l-46.9 0-56.6 56.6c-31.2 31.2-81.9 31.2-113.1 0L110.9 320 64 320zm304 56a24 24 0 1 1 0 48 24 24 0 1 1 0-48z"/></svg>`;
+        const loadingIcon = `<svg class="me-1 fa-spin" xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 512 512" fill="currentColor"><!--!Font Awesome Free v6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.--><path d="M304 48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zm0 416a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM48 304a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm464-48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM142.9 437A48 48 0 1 0 75 369.1 48 48 0 1 0 142.9 437zm0-294.2A48 48 0 1 0 75 75a48 48 0 1 0 67.9 67.9zM369.1 437A48 48 0 1 0 437 369.1 48 48 0 1 0 369.1 437z"/></svg>`;
+        const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" class="me-1" height="1em" fill="currentColor"><!--!Font Awesome Free v7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc.--><path d="M256 32c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 210.7-41.4-41.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l96 96c12.5 12.5 32.8 12.5 45.3 0l96-96c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L256 242.7 256 32zM64 320c-35.3 0-64 28.7-64 64l0 32c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-32c0-35.3-28.7-64-64-64l-46.9 0-56.6 56.6c-31.2 31.2-81.9 31.2-113.1 0L110.9 320 64 320zm304 56a24 24 0 1 1 0 48 24 24 0 1 1 0-48z"/></svg>`;
         const $div = $('div.outgoing_msg[data-msgid=' + index + '] .reply-to-boost-div');
 
         $div.html(`
             <a
                 href="#"
-                class="fetch-metadata btn btn-sm btn-outline-primary position-relative d-inline-flex align-items-center ml-2"
+                class="fetch-metadata btn btn-sm btn-outline-primary position-relative d-inline-flex align-items-center ms-2"
                 title="Fetch metadata"
             >
                 ${icon} Fetch metadata
@@ -1090,7 +1086,7 @@ $(document).ready(function () {
         $('#filter-podcasts').on('show.bs.dropdown', async (ev) => {
             const podcasts = await getPodcasts();
 
-            $dropdown = $(ev.target).find('.dropdown-menu').empty();
+            $dropdown = $(ev.currentTarget).find('.dropdown-menu').empty();
 
             if (filters.podcast) {
                 $dropdown.append(

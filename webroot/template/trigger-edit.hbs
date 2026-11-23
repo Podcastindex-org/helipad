@@ -15,12 +15,12 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">{{#if trigger.index}}Edit{{else}}Add{{/if}} Trigger</h5>
-        <button type="button" class="close" data-dismiss="modal">&times;</button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
 
       <div class="modal-body">
         <!-- Trigger on (always visible) -->
-        <div class="form-group">
+        <div class="mb-3">
           <h6>Trigger on:</h6>
           <div class="form-check">
             <input id="on-boost" name="on_boost" type="checkbox" class="form-check-input" value="true" {{#if trigger.on_boost}}checked{{/if}}{{#unless trigger}}checked{{/unless}}>
@@ -47,7 +47,7 @@
         <hr>
 
         <!-- Filters (progressive disclosure) -->
-        <div class="form-group d-flex justify-content-between align-items-center mb-2">
+        <div class="d-flex justify-content-between align-items-center mb-2">
           <h6>Filters</h6>
           <div class="btn-group btn-group-sm" role="group">
             <button type="button" class="btn btn-outline-secondary" data-show="amount-filter" {{#if trigger.amount}}style="display:none"{{/if}}>+ Amount</button>
@@ -59,14 +59,14 @@
 
         <!-- Filter sections (hidden by default) -->
         <div id="amount-filter" class="filter-section" {{#unless trigger.amount}}style="display:none"{{/unless}}>
-          <div class="form-group">
+          <div class="mb-3">
             <div class="d-flex justify-content-between align-items-center">
               <label>Amount</label>
               <button type="button" class="btn btn-sm btn-link text-danger" data-hide="amount-filter">Remove</button>
             </div>
-            <div class="form-row">
+            <div class="row g-2">
               <div class="col-auto">
-                <select name="amount_equality" class="form-control form-control-sm">
+                <select name="amount_equality" class="form-select form-select-sm">
                   <option value="=" {{#if equality.eq}}selected{{/if}}>Equal to</option>
                   <option value="<" {{#if equality.lt}}selected{{/if}}>Less than</option>
                   <option value=">=" {{#if equality.gte}}selected{{/if}}>Greater than or equal to</option>
@@ -83,14 +83,14 @@
         </div>
 
         <div id="sender-filter" class="filter-section" {{#unless trigger.sender}}style="display:none"{{/unless}}>
-          <div class="form-group">
+          <div class="mb-3">
             <div class="d-flex justify-content-between align-items-center">
               <label>Sender</label>
               <button type="button" class="btn btn-sm btn-link text-danger" data-hide="sender-filter">Remove</button>
             </div>
-            <div class="form-row">
+            <div class="row g-2">
               <div class="col-auto">
-                <select name="sender_equality" class="form-control form-control-sm">
+                <select name="sender_equality" class="form-select form-select-sm">
                   <option value="=" {{#if sender_equality.eq}}selected{{/if}}>Equal to</option>
                   <option value="!=" {{#if sender_equality.not_eq}}selected{{/if}}>Not equal to</option>
                   <option value="=~" {{#if sender_equality.in}}selected{{/if}}>Contains</option>
@@ -106,14 +106,14 @@
         </div>
 
         <div id="app-filter" class="filter-section" {{#unless trigger.app}}style="display:none"{{/unless}}>
-          <div class="form-group">
+          <div class="mb-3">
             <div class="d-flex justify-content-between align-items-center">
               <label>App</label>
               <button type="button" class="btn btn-sm btn-link text-danger" data-hide="app-filter">Remove</button>
             </div>
-            <div class="form-row">
+            <div class="row g-2">
               <div class="col-auto">
-                <select name="app_equality" class="form-control form-control-sm">
+                <select name="app_equality" class="form-select form-select-sm">
                   <option value="=" {{#if app_equality.eq}}selected{{/if}}>Equal to</option>
                   <option value="!=" {{#if app_equality.not_eq}}selected{{/if}}>Not equal to</option>
                   <option value="=~" {{#if app_equality.in}}selected{{/if}}>Contains</option>
@@ -129,14 +129,14 @@
         </div>
 
         <div id="podcast-filter" class="filter-section" {{#unless trigger.podcast}}style="display:none"{{/unless}}>
-          <div class="form-group">
+          <div class="mb-3">
             <div class="d-flex justify-content-between align-items-center">
               <label>Podcast</label>
               <button type="button" class="btn btn-sm btn-link text-danger" data-hide="podcast-filter">Remove</button>
             </div>
-            <div class="form-row">
+            <div class="row g-2">
               <div class="col-auto">
-                <select name="podcast_equality" class="form-control form-control-sm">
+                <select name="podcast_equality" class="form-select form-select-sm">
                   <option value="=" {{#if podcast_equality.eq}}selected{{/if}}>Equal to</option>
                   <option value="!=" {{#if podcast_equality.not_eq}}selected{{/if}}>Not equal to</option>
                   <option value="=~" {{#if podcast_equality.in}}selected{{/if}}>Contains</option>
@@ -159,7 +159,7 @@
         <hr>
 
         <!-- Effects (progressive disclosure) -->
-        <div class="form-group d-flex justify-content-between align-items-center mb-2">
+        <div class="d-flex justify-content-between align-items-center mb-2">
           <h6>Effects</h6>
           <div class="btn-group btn-group-sm" role="group">
             <button type="button" class="btn btn-outline-secondary" data-show="sound-effect" {{#if trigger.sound_file}}style="display:none"{{/if}}>+ Sound</button>
@@ -171,7 +171,7 @@
 
         <!-- Effect sections (hidden by default) -->
         <div id="sound-effect" class="filter-section" {{#unless trigger.sound_file}}style="display:none"{{/unless}}>
-          <div class="form-group">
+          <div class="mb-3">
             <div class="d-flex justify-content-between align-items-center">
               <label>Sound</label>
               <button type="button" class="btn btn-sm btn-link text-danger" data-hide="sound-effect">Remove</button>
@@ -199,7 +199,7 @@
         </div>
 
         <div id="webhook-effect" class="filter-section" {{#unless trigger.webhook_url}}style="display:none"{{/unless}}>
-          <div class="form-group">
+          <div class="mb-3">
             <div class="d-flex justify-content-between align-items-center">
               <label>Webhook</label>
               <button type="button" class="btn btn-sm btn-link text-danger" data-hide="webhook-effect">Remove</button>
@@ -211,12 +211,12 @@
         </div>
 
         <div id="osc-effect" class="filter-section" {{#unless trigger.osc_address}}style="display:none"{{/unless}}>
-          <div class="form-group">
+          <div class="mb-3">
             <div class="d-flex justify-content-between align-items-center">
               <label>OSC (Open Sound Control)</label>
               <button type="button" class="btn btn-sm btn-link text-danger" data-hide="osc-effect">Remove</button>
             </div>
-            <div class="form-row">
+            <div class="row g-2">
               <div class="col">
                 <input name="osc_address" type="text" class="form-control form-control-sm mb-2" value="{{ trigger.osc_address }}" placeholder="Address">
               </div>
@@ -224,7 +224,7 @@
                 <input name="osc_port" type="number" class="form-control form-control-sm mb-2" value="{{ trigger.osc_port }}" placeholder="Port">
               </div>
             </div>
-            <div class="form-row">
+            <div class="row g-2">
               <div class="col">
                 <input name="osc_path" type="text" class="form-control form-control-sm" value="{{ trigger.osc_path }}" placeholder="OSC Path">
               </div>
@@ -236,13 +236,13 @@
         </div>
 
         <div id="midi-effect" class="filter-section" {{#unless trigger.midi_note}}style="display:none"{{/unless}}>
-          <div class="form-group">
+          <div class="mb-3">
             <div class="d-flex justify-content-between align-items-center">
               <label>MIDI (Web MIDI API)</label>
               <button type="button" class="btn btn-sm btn-link text-danger" data-hide="midi-effect">Remove</button>
             </div>
             <small class="form-text text-muted mb-2">Sends MIDI messages through your browser using Web MIDI API</small>
-            <div class="form-row">
+            <div class="row g-2">
               <div class="col">
                 <label for="midi-note" class="small">Note (0-127)</label>
                 <input id="midi-note" name="midi_note" type="number" min="0" max="127" class="form-control form-control-sm" value="{{#if trigger.midi_note}}{{ trigger.midi_note }}{{/if}}">
@@ -252,7 +252,7 @@
                 <input id="midi-velocity" name="midi_velocity" type="number" min="0" max="127" class="form-control form-control-sm" value="{{#if trigger.midi_velocity}}{{ trigger.midi_velocity }}{{else}}100{{/if}}">
               </div>
             </div>
-            <div class="form-row mt-2">
+            <div class="row g-2 mt-2">
               <div class="col">
                 <label for="midi-channel" class="small">Channel (1-16)</label>
                 <input id="midi-channel" name="midi_channel" type="number" min="1" max="16" class="form-control form-control-sm" value="{{#if trigger.midi_channel}}{{ trigger.midi_channel }}{{else}}1{{/if}}">
@@ -279,7 +279,7 @@
           >
           <label class="form-check-label" for="edit-trigger-enabled">Enabled</label>
         </div>
-        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
         <button type="submit" class="btn btn-success">Save</button>
       </div>
     </div>

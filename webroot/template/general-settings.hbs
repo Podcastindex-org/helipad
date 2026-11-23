@@ -5,11 +5,11 @@
   hx-on::send-error="alert('Unable to contact Helipad')"
   hx-on::response-error="alert(`${event.detail.error}\n${event.detail.xhr.responseText}`)"
 >
-  <div class="form-group">
+  <div class="mb-3">
     <b>Boosts</b>
   </div>
 
-  <div class="form-group">
+  <div class="mb-3">
     <div class="form-check mt-2">
       <input class="form-check-input" type="checkbox" id="show-split-percentage" name="show_split_percentage" value="true"{{#if settings.show_split_percentage}} checked{{/if}}>
       <label class="form-check-label" for="show-split-percentage" style="user-select: none">Show split percentage calculated from total boost amount</label>
@@ -21,8 +21,8 @@
     <div class="form-check mt-2">
       <input class="form-check-input" type="checkbox" id="hide-boosts" name="hide_boosts" value="true"{{#if settings.hide_boosts}} checked{{/if}}>
       <label class="form-check-label" for="hide-boosts" style="user-select: none">Hide boost amounts below</label>
-      <div class="form-inline mt-2">
-        <input class="form-control form-control-sm bg-dark text-light w-auto" type="number" id="hide-boosts-below" name="hide_boosts_below" placeholder="sats" value="{{ settings.hide_boosts_below }}"{{#if settings.hide_boosts}} required{{/if}}>
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+        <input class="form-control form-control-sm w-auto" data-bs-theme="dark" type="number" id="hide-boosts-below" name="hide_boosts_below" placeholder="sats" value="{{ settings.hide_boosts_below }}"{{#if settings.hide_boosts}} required{{/if}}>
       </div>
     </div>
     <div class="form-check mt-2">
@@ -45,16 +45,16 @@
       <input class="form-check-input" type="checkbox" id="fetch-metadata" name="fetch_metadata" value="true"{{#if settings.fetch_metadata}} checked{{/if}}>
       <label class="form-check-label" for="fetch-metadata" style="user-select: none">Automatically fetch payment metadata (Fountain, Castamatic, Podcast Guru)</label>
     </div>
-    <div id="metadata-whitelist-group" class="ml-4 mt-2{{#unless settings.fetch_metadata}} d-none{{/unless}}">
+    <div id="metadata-whitelist-group" class="ms-4 mt-2{{#unless settings.fetch_metadata}} d-none{{/unless}}">
       <label for="metadata-whitelist" class="form-label mb-1" style="user-select: none">Additional metadata domains <small class="text-muted">(optional, comma-separated)</small></label>
-      <input class="form-control form-control-sm bg-dark text-light" type="text" id="metadata-whitelist" name="metadata_whitelist" value="{{ settings.metadata_whitelist }}" placeholder="example.com,another-app.io">
+      <input class="form-control form-control-sm" data-bs-theme="dark" type="text" id="metadata-whitelist" name="metadata_whitelist" value="{{ settings.metadata_whitelist }}" placeholder="example.com,another-app.io">
     </div>
   </div>
 
-  <div class="form-group">
+  <div class="mb-3">
     <b>Sounds</b>
   </div>
-  <div class="form-group">
+  <div class="mb-3">
     <div class="form-check">
       <input class="form-check-input" type="checkbox" id="play-pew" name="play_pew" value="true"{{#if settings.play_pew}} checked{{/if}}>
       <label class="form-check-label" for="play-pew" style="user-select: none">Play a sound whenever a new boost is received</label>
@@ -77,12 +77,12 @@
       </div>
       {{/if}}
       <div id="custom-pew-new" class="{{#if settings.custom_pew_file}}d-none{{/if}}">
-        <input id="custom-pew-file" class="form-control form-control-sm bg-dark text-light mt-2" type="file" name="custom_pew_file" accept=".mp3">
+        <input id="custom-pew-file" class="form-control form-control-sm mt-2" data-bs-theme="dark" type="file" name="custom_pew_file" accept=".mp3">
       </div>
     </div>
   </div>
 
-  <div class="form-group mt-4">
+  <div class="mb-3 mt-4">
     <button id="save-btn" type="submit" class="btn btn-md btn-success">
       {{#if saved}}Saved!{{else}}Save Settings{{/if}}
     </button>

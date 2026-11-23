@@ -36,7 +36,7 @@
         <div class="rightHeader">
             <div class="balanceDisplay">
             </div>
-            <span class="volume mr-1">
+            <span class="volume me-1">
                 <a href="#" id="volume-button" title="Pew volume">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16">
                         <g class="volume-level-up">
@@ -71,10 +71,10 @@
         <div class="row">
             <div class="col-12">
                 <div class="nav nav-pills m-2" role="tablist" aria-orientation="vertical">
-                    <a class="nav-link active text-light" id="general-tab" data-toggle="pill" data-target="#general-content" href="#" role="tab" aria-controls="general-content" aria-selected="true">General</a>
-                    <a class="nav-link text-light" id="numerology-tab" data-toggle="pill" data-target="#numerology-content" href="#" role="tab" aria-controls="numerology-content" aria-selected="false">Numerology</a>
-                    <a class="nav-link text-light" id="triggers-tab" data-toggle="pill" data-target="#triggers-content" href="#" role="tab" aria-controls="triggers-content" aria-selected="false">Triggers</a>
-                    <a class="nav-link text-light" id="report-tab" data-toggle="pill" data-target="#report-content" href="#" role="tab" aria-controls="report-content" aria-selected="false">Report</a>
+                    <a class="nav-link active text-light" id="general-tab" data-bs-toggle="pill" data-bs-target="#general-content" href="#" role="tab" aria-controls="general-content" aria-selected="true">General</a>
+                    <a class="nav-link text-light" id="numerology-tab" data-bs-toggle="pill" data-bs-target="#numerology-content" href="#" role="tab" aria-controls="numerology-content" aria-selected="false">Numerology</a>
+                    <a class="nav-link text-light" id="triggers-tab" data-bs-toggle="pill" data-bs-target="#triggers-content" href="#" role="tab" aria-controls="triggers-content" aria-selected="false">Triggers</a>
+                    <a class="nav-link text-light" id="report-tab" data-bs-toggle="pill" data-bs-target="#report-content" href="#" role="tab" aria-controls="report-content" aria-selected="false">Report</a>
                 </div>
             </div>
         </div>
@@ -87,13 +87,12 @@
                     </div>
                     <div class="tab-pane fade" id="numerology-content" role="tabpanel" aria-labelledby="numerology-tab">
                         <button
-                            class="btn btn-md btn-primary pull-right"
+                            class="btn btn-md btn-primary float-end"
                             hx-get="/settings/numerology/add"
                             hx-target="#modals-here"
                             hx-trigger="click"
                             data-bs-toggle="modal"
                             data-bs-target="#modals-here"
-                            hx-on::after-request="$('#modals-here').modal()"
                         >
                             Add Numerology
                         </button>
@@ -111,20 +110,18 @@
                             hx-trigger="click"
                             data-bs-toggle="modal"
                             data-bs-target="#modals-here"
-                            hx-on::after-request="$('#modals-here').modal()"
                         >
                             Reset to default
                         </button>
                     </div>
                     <div class="tab-pane fade" id="triggers-content" role="tabpanel" aria-labelledby="triggers-tab">
                         <button
-                            class="btn btn-md btn-primary pull-right"
+                            class="btn btn-md btn-primary float-end"
                             hx-get="/settings/triggers/add"
                             hx-target="#modals-here"
                             hx-trigger="click"
                             data-bs-toggle="modal"
                             data-bs-target="#modals-here"
-                            hx-on::after-request="$('#modals-here').modal()"
                         >
                             Add Trigger
                         </button>
@@ -137,46 +134,46 @@
                     </div>
                     <div class="tab-pane fade" id="report-content" role="tabpanel" aria-labelledby="report-tab">
                         <form id="export-form" action="/settings/report/generate" method="POST">
-                            <div class="form-group">
+                            <div class="mb-3">
                                 <b>Report</b>
                                 <div>Generate CSV report from Helipad data</div>
-                                <div class="ml-2">
+                                <div class="ms-2">
                                     <div class="mt-2">
                                         Lists:
-                                        <div class="ml-4 form-check">
+                                        <div class="ms-4 form-check">
                                             <input class="form-check-input" type="checkbox" id="export-boosts" name="list_boosts" value="true" checked>
                                             <label class="form-check-label" for="export-boosts" style="user-select: none">Boosts</label>
                                         </div>
-                                        <div class="ml-4 form-check">
+                                        <div class="ms-4 form-check">
                                             <input class="form-check-input" type="checkbox" id="export-auto-boosts" name="list_auto" value="true">
                                             <label class="form-check-label" for="export-auto-boosts" style="user-select: none">Auto boosts</label>
                                         </div>
-                                        <div class="ml-4 form-check">
+                                        <div class="ms-4 form-check">
                                             <input class="form-check-input" type="checkbox" id="export-streams" name="list_streams" value="true">
                                             <label class="form-check-label" for="export-streams" style="user-select: none">Streams</label>
                                         </div>
-                                        <div class="ml-4 form-check">
+                                        <div class="ms-4 form-check">
                                             <input class="form-check-input" type="checkbox" id="export-sent-boosts" name="list_sent" value="true">
                                             <label class="form-check-label" for="export-sent-boosts" style="user-select: none">Sent boosts</label>
                                         </div>
-                                        <div class="ml-4 form-check">
+                                        <div class="ms-4 form-check">
                                             <input class="form-check-input" type="checkbox" id="export-invoices" name="list_invoices" value="true">
                                             <label class="form-check-label" for="export-invoices" style="user-select: none">Lightning invoices</label>
                                         </div>
                                     </div>
-                                    <div class="mt-2">
+                                    <div class="mt-2" data-bs-theme="dark">
                                         Podcast:
-                                        <select class="form-control form-control-sm bg-dark text-light w-auto d-inline" name="podcast" hx-get="/settings/report/podcasts" hx-trigger="intersect">
+                                        <select class="form-select form-select-sm w-auto d-inline" name="podcast" hx-get="/settings/report/podcasts" hx-trigger="intersect">
                                             <option value="">All podcasts</option>
                                         </select>
                                     </div>
-                                    <div class="mt-2">
+                                    <div class="mt-2" data-bs-theme="dark">
                                         Start date:
-                                        <input class="form-control form-control-sm bg-dark text-light w-auto d-inline" type="date" id="export-start-date">
+                                        <input class="form-control form-control-sm w-auto d-inline" type="date" id="export-start-date">
                                         <input type="hidden" id="export-start-date-ts" name="start_date">
                                         &nbsp;
                                         End date:
-                                        <input class="form-control form-control-sm bg-dark text-light w-auto d-inline" type="date" id="export-end-date">
+                                        <input class="form-control form-control-sm w-auto d-inline" type="date" id="export-end-date">
                                         <input type="hidden" id="export-end-date-ts" name="end_date">
                                     </div>
                                     <div class="mt-2">
@@ -186,7 +183,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="form-group mt-4">
+                                <div class="mb-3 mt-4">
                                     <button id="save-btn" type="submit" class="btn btn-md btn-success">
                                         Generate report
                                     </button>
