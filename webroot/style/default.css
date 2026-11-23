@@ -599,3 +599,10 @@ span.volume[data-level="off"] .volume-level-off {
     from { transform: translateX(0); opacity: 1; }
     to { transform: translateX(100%); opacity: 0; }
 }
+.spin {
+    animation: spin 2s linear infinite;
+    transform-origin: center;
+}
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
