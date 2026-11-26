@@ -1,4 +1,5 @@
-<form 
+<form
+  id="webhook-edit-form"
   {{#if webhook.index}}
   hx-post="/settings/webhooks/{{ webhook.index }}"
   {{else}}
@@ -6,9 +7,7 @@
   {{/if}}
   hx-target="#webhooks"
   hx-swap="innerHTML"
-  hx-on::send-error="alert('Unable to contact Helipad')"
-  hx-on::response-error="alert(`${event.detail.error}\n${event.detail.xhr.responseText}`)"
-  hx-on::after-request="(event.detail.xhr.status == 200) && $(this).closest('.modal').modal('hide')"
+  data-close-modal
 >
 <div class="modal-dialog">
   <div class="modal-content">
@@ -93,13 +92,3 @@
   </div>
 </div>
 </form>
-
-<script>
-(() => {
-    document.querySelector('#edit-wh-amount').style.display = (document.querySelector('#edit-wh-equality').value == "" ? "none" : "")
-})()
-
-document.querySelector('#edit-wh-equality').addEventListener('change', (ev) => {
-    document.querySelector('#edit-wh-amount').style.display = (ev.target.value == "" ? "none" : "")
-})
-</script>

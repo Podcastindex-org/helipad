@@ -13,6 +13,7 @@
     <script src="script/confetti.js?v=0.2.2"></script>
     <script src="script/htmx.js?v=0.2.2"></script>
     <script src="script/sortable.js?v=0.2.2"></script>
+    <script src="script/settings.js?v=0.2.2"></script>
 
     <!-- Styles -->
     <link href="style/bootstrap.css" rel="stylesheet" id="bootstrap-css">
@@ -223,48 +224,6 @@
         <div class="modal-content"></div>
     </div>
 </div>
-
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-    const balanceTracker = new BalanceTracker();
-    const triggers = new TriggerQueue();
-
-    const ws = new HelipadWebsocket((event, args) => {
-        console.log("WebSocket event:", event, args);
-        if (event == "balance") {
-            balanceTracker.setBalance(args[0]);
-        }
-        else if (event == "payment" || event == "boost" || event == "stream") {
-            if (args[0] && args[0].effects) {
-                triggers.handleTriggers(args[0].effects);
-            }
-        }
-    });
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-    const now = new Date();
-    const oneMonthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
-
-    const formatDate = (date) => {
-        const day = date.getDate().toString().padStart(2, '0');
-        const month = (date.getMonth() + 1).toString().padStart(2, '0');
-        const year = date.getFullYear().toString();
-        return year + '-' + month + '-' + day;
-    };
-
-    document.querySelector("#export-start-date").value = formatDate(oneMonthAgo);
-    document.querySelector("#export-end-date").value = formatDate(now);
-
-    document.querySelector("#export-form").addEventListener("submit", () => {
-        const startDate = document.querySelector("#export-start-date").value + " 00:00:00";
-        const endDate = document.querySelector("#export-end-date").value + " 23:59:59";
-
-        document.querySelector("#export-start-date-ts").value = Math.floor(new Date(startDate).getTime() / 1000);
-        document.querySelector("#export-end-date-ts").value = Math.floor(new Date(endDate).getTime() / 1000);
-    });
-});
-</script>
 
 </body>
 </html>

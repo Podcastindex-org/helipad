@@ -481,6 +481,24 @@ async fn main() {
                 .service(ServeFile::new("webroot/extra/apps.json"))
         )
 
+        // Reject inline scripts and event handlers. style-src keeps 'unsafe-inline'
+        // because the templates use style attributes, which cannot execute script.
+        .layer(SetResponseHeaderLayer::if_not_present(
+            header::CONTENT_SECURITY_POLICY,
+            AxumHeaderValue::from_static(concat!(
+                "default-src 'self'; ",
+                "script-src 'self'; ",
+                "object-src 'none'; ",
+                "base-uri 'none'; ",
+                "frame-ancestors 'none'; ",
+                "form-action 'self'; ",
+                "style-src 'self' 'unsafe-inline'; ",
+                "img-src 'self' data: https:; ",
+                "media-src 'self'; ",
+                "connect-src 'self' https: wss:"
+            )),
+        ))
+
         .with_state(state);
 
 

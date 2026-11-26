@@ -1,9 +1,9 @@
 <form
+  id="general-settings-form"
   hx-post="/settings/general"
   hx-encoding="multipart/form-data"
   hx-target="#general-settings-div"
-  hx-on::send-error="alert('Unable to contact Helipad')"
-  hx-on::response-error="alert(`${event.detail.error}\n${event.detail.xhr.responseText}`)"
+  {{#if saved}}data-saved{{/if}}
 >
   <div class="mb-3">
     <b>Boosts</b>
@@ -64,9 +64,9 @@
       <label class="form-check-label" for="custom-pew" style="user-select: none">Use a custom sound for new boosts</label>
       {{#if settings.custom_pew_file}}
       <div id="custom-pew-existing" class="border border-light bg-dark px-2 py-1 my-2">
-        <button type="button" class="btn btn-sm btn-danger" onclick="$('#custom-pew-new').removeClass('d-none'),$(this.parentNode).remove()">🗙</button>
+        <button type="button" class="btn btn-sm btn-danger" data-replace-file="#custom-pew-new" data-remove="#custom-pew-existing">🗙</button>
         {{settings.custom_pew_file}}
-        <a href="#" onclick="(new SoundPew()).play({sound_file: 'sound/{{ settings.custom_pew_file }}'}).catch(() => {}); return false" class="align-text-top">
+        <a href="#" data-play-sound="sound/{{ settings.custom_pew_file }}" class="align-text-top">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-volume-up" viewBox="0 0 16 16">
             <path d="M11.536 14.01A8.47 8.47 0 0 0 14.026 8a8.47 8.47 0 0 0-2.49-6.01l-.708.707A7.48 7.48 0 0 1 13.025 8c0 2.071-.84 3.946-2.197 5.303z"/>
             <path d="M10.121 12.596A6.48 6.48 0 0 0 12.025 8a6.48 6.48 0 0 0-1.904-4.596l-.707.707A5.48 5.48 0 0 1 11.025 8a5.48 5.48 0 0 1-1.61 3.89z"/>
@@ -88,25 +88,3 @@
     </button>
   </div>
 </form>
-
-<script type="text/javascript">
-document.querySelector('#fetch-metadata').addEventListener('change', ev => {
-  document.querySelector('#metadata-whitelist-group').classList.toggle('d-none', !ev.target.checked)
-})
-document.querySelector('#hide-boosts').addEventListener('change', ev => {
-   const input = document.querySelector('#hide-boosts-below')
-   input.required = ev.target.checked
-   input.value = (ev.target.checked) ? input.value : ''
-})
-document.querySelector('#hide-boosts-below').addEventListener('keyup', ev => {
-    document.querySelector('#hide-boosts').checked = ev.target.value != ''
-})
-document.querySelector('#custom-pew-file').addEventListener('change', ev => {
-   document.querySelector('#custom-pew').checked = true
-})
-{{#if saved}}
-setTimeout(() => {
-  document.querySelector('#save-btn').innerHTML = 'Save Settings';
-}, 3000)
-{{/if}}
-</script>

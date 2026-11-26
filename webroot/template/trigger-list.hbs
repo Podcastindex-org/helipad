@@ -50,7 +50,7 @@
     <td class="align-middle">
       {{#if sound_file}}
         <span style="white-space: nowrap;">
-          <a href="#" onclick="(new SoundPew()).play({sound_file: 'sound/{{ sound_file }}'}).catch(() => {}); return false">
+          <a href="#" data-play-sound="sound/{{ sound_file }}">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-volume-up align-text-top" viewBox="0 0 16 16">
               <path d="M11.536 14.01A8.47 8.47 0 0 0 14.026 8a8.47 8.47 0 0 0-2.49-6.01l-.708.707A7.48 7.48 0 0 1 13.025 8c0 2.071-.84 3.946-2.197 5.303z"/>
               <path d="M10.121 12.596A6.48 6.48 0 0 0 12.025 8a6.48 6.48 0 0 0-1.904-4.596l-.707.707A5.48 5.48 0 0 1 11.025 8a5.48 5.48 0 0 1-1.61 3.89z"/>
@@ -116,7 +116,7 @@
           class="btn btn-sm btn-info"
           hx-post="/settings/triggers/{{ index }}/test"
           hx-target="#triggers"
-          hx-on::response-error="showToast(`Trigger test failed: ${event.detail.xhr.responseText}`, 'error')"
+          data-error-toast="Trigger test failed: "
       >
           Test
       </button>
@@ -135,28 +135,3 @@
   <tr id="added-trigger" style="display: none">
   </tr>
 </tbody>
-
-<script type="text/javascript">
-(() => {
-  const items = document.getElementById("trigger-items")
-
-  new Sortable(items, {
-    handle: '.sort-handle',
-    animation: 150,
-    onSort: function (ev) {
-      ev.item.setAttribute("hx-vals", JSON.stringify({
-        position: ev.newIndex + 1
-      }))
-
-      ev.item.dispatchEvent(new CustomEvent("move", ev))
-    },
-  });
-
-  document.querySelectorAll('.webhook-status[data-webhook-ts]').forEach(el => {
-    const ts = parseInt(el.getAttribute('data-webhook-ts'), 10);
-    if (!isNaN(ts)) {
-      el.title = `Last request: ${new Date(ts * 1000).toLocaleString()}`;
-    }
-  });
-})();
-</script>

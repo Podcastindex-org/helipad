@@ -1,4 +1,5 @@
 <form
+  id="numerology-edit-form"
   {{#if numerology.index}}
   hx-post="/settings/numerology/{{ numerology.index }}"
   {{else}}
@@ -7,9 +8,7 @@
   hx-encoding="multipart/form-data"
   hx-target="#numerology"
   hx-swap="innerHTML"
-  hx-on::send-error="alert('Unable to contact Helipad')"
-  hx-on::response-error="alert(`${event.detail.error}\n${event.detail.xhr.responseText}`)"
-  hx-on::after-request="(event.detail.xhr.status == 200) && $(this).closest('.modal').modal('hide')"
+  data-close-modal
 >
 <div class="modal-dialog">
   <div class="modal-content">
@@ -72,14 +71,3 @@
   </div>
 </div>
 </form>
-
-<script>
-document.querySelectorAll('#emoji-picker span').forEach(btn => btn.addEventListener('click', () => {
-    const input = document.querySelector('#num-emoji')
-    input.value = input.value + btn.innerHTML
-}))
-
-document.querySelector('#emoji-picker-btn').addEventListener('click', () => {
-    document.querySelector('#emoji-picker').classList.toggle('d-none')
-})
-</script>

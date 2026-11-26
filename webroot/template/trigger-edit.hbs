@@ -1,4 +1,5 @@
 <form
+  id="trigger-edit-form"
   {{#if trigger.index}}
   hx-post="/settings/triggers/{{ trigger.index }}"
   {{else}}
@@ -7,9 +8,7 @@
   hx-target="#triggers"
   hx-swap="innerHTML"
   hx-encoding="multipart/form-data"
-  hx-on::send-error="alert('Unable to contact Helipad')"
-  hx-on::response-error="alert(`${event.detail.error}\n${event.detail.xhr.responseText}`)"
-  hx-on::after-request="(event.detail.xhr.status == 200) && $(this).closest('.modal').modal('hide')"
+  data-close-modal
 >
   <div class="modal-dialog">
     <div class="modal-content">
@@ -179,7 +178,7 @@
             {{#if trigger.sound_file}}
               <div id="existing-sound" class="existing-item alert alert-info p-2 d-flex justify-content-between align-items-center">
                 <div>
-                  <a href="#" onclick="(new SoundPew()).play({sound_file: 'sound/{{ trigger.sound_file }}'}).catch(() => {}); return false" class="align-text-top">
+                  <a href="#" data-play-sound="sound/{{ trigger.sound_file }}" class="align-text-top">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-volume-up" viewBox="0 0 16 16">
                       <path d="M11.536 14.01A8.47 8.47 0 0 0 14.026 8a8.47 8.47 0 0 0-2.49-6.01l-.708.707A7.48 7.48 0 0 1 13.025 8c0 2.071-.84 3.946-2.197 5.303z"/>
                       <path d="M10.121 12.596A6.48 6.48 0 0 0 12.025 8a6.48 6.48 0 0 0-1.904-4.596l-.707.707A5.48 5.48 0 0 1 11.025 8a5.48 5.48 0 0 1-1.61 3.89z"/>
@@ -188,7 +187,7 @@
                   </a>
                   {{trigger.sound_name}}
                 </div>
-                <button type="button" class="btn btn-sm btn-danger" onclick="$('#new-sound').show();$(this).closest('#existing-sound').remove()">Change</button>
+                <button type="button" class="btn btn-sm btn-danger" data-replace-file="#new-sound" data-remove="#existing-sound">Change</button>
                 <input type="hidden" name="sound_file_existing" value="true">
               </div>
             {{/if}}
@@ -285,40 +284,3 @@
     </div>
   </div>
 </form>
-
-<script>
-// Simple show/hide logic using data attributes
-document.querySelectorAll('button[data-show]').forEach(btn => {
-  btn.addEventListener('click', function() {
-    const targetId = this.dataset.show
-    const section = document.getElementById(targetId)
-
-    section.style.display = 'block'
-    this.style.display = 'none'
-  })
-})
-
-document.querySelectorAll('button[data-hide]').forEach(btn => {
-  btn.addEventListener('click', function() {
-    const targetId = this.dataset.hide
-    const section = document.getElementById(targetId)
-    const showBtn = document.querySelector(`[data-show="${targetId}"]`)
-
-    // Clear inputs
-    section.querySelectorAll('input:not([type="hidden"]), select').forEach(input => {
-      input.value = ''
-    })
-
-    section.querySelectorAll('.existing-item').forEach(item => {
-      item.parentNode.removeChild(item)
-    })
-
-    section.querySelectorAll('.new-item').forEach(item => {
-      item.style.display = ''
-    })
-
-    section.style.display = 'none'
-    if (showBtn) showBtn.style.display = ''
-  })
-})
-</script>
