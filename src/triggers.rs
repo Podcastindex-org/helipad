@@ -711,11 +711,13 @@ mod tests {
     }
 
     #[test]
-    fn payment_catchup_clears_everything() {
-        let result = apply_trigger_policy(fixture(), TriggerPolicy::PAYMENT_CATCHUP);
+    fn payment_catchup_keeps_webhook_only() {
+        let result = apply_trigger_policy(fixture(), TriggerPolicy::INVOICE_CATCHUP);
 
         assert!(result.effects.is_empty());
-        assert!(result.server_effects.is_empty());
+        assert_eq!(result.server_effects.len(), 1);
+        assert!(result.server_effects[0].webhook.is_some());
+        assert!(result.server_effects[0].osc.is_none());
     }
 
     #[test]
