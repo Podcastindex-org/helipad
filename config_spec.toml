@@ -67,3 +67,8 @@ doc = "The location of the CLN key file."
 name = "cln_cacert"
 type = "String"
 doc = "The location of the CLN cacert file."
+
+[[param]]
+name = "node_replies_enabled"
+type = "bool"
+doc = "Allow reply boosts to be sent from the node."

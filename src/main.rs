@@ -93,9 +93,17 @@ pub struct HelipadConfig {
     pub listen_port: String,
     pub password: String,
     pub secret: String,
+    pub node_replies_enabled: bool,
     pub lightning: LightningConfig,
 }
 
+impl HelipadConfig {
+    //Reply boosts paid from the node need the setting on and a password, since otherwise
+    //anything on the local network could spend sats from the node
+    pub fn node_replies_allowed(&self) -> bool {
+        self.node_replies_enabled && !self.password.is_empty()
+    }
+}
 
 //Configure_me
 include_config!();
@@ -247,6 +255,7 @@ async fn main() {
         listen_port: "".to_string(),
         password: "".to_string(),
         secret: "".to_string(),
+        node_replies_enabled: false,
         lightning: get_lightning_config(&server_config),
     };
 
@@ -348,6 +357,22 @@ async fn main() {
                 return;
             }
         };
+    }
+
+    //Determine whether reply boosts can be sent from the node
+    println!("\nDiscovering node replies setting...");
+    helipad_config.node_replies_enabled = discover_bool_setting(
+        "HELIPAD_NODE_REPLIES_ENABLED",
+        server_config.node_replies_enabled,
+        helipad_config.node_replies_enabled,
+    );
+
+    if helipad_config.node_replies_allowed() {
+        println!("Node reply boosts enabled");
+    } else if helipad_config.node_replies_enabled {
+        println!("Node reply boosts DISABLED without a password");
+    } else {
+        println!("Node reply boosts disabled.");
     }
 
     //Load initial settings from database
@@ -527,6 +552,23 @@ async fn main() {
     axum::serve(listener, app).await.unwrap();
 }
 
+
+//Read an on/off setting from the environment, then the config file, then the default
+fn discover_bool_setting(env_name: &str, config_value: Option<bool>, default: bool) -> bool {
+    if let Ok(value) = std::env::var(env_name) {
+        let enabled = matches!(value.to_lowercase().as_str(), "1" | "true" | "yes" | "on");
+        println!(" - Using environment var({}): [{}]", env_name, enabled);
+        return enabled;
+    }
+
+    if let Some(value) = config_value {
+        println!(" - Using config file({}): [{}]", HELIPAD_CONFIG_FILE, value);
+        return value;
+    }
+
+    println!(" - Nothing else found. Using default: [{}]", default);
+    default
+}
 
 async fn websocket_handler(
     ws: WebSocketUpgrade,

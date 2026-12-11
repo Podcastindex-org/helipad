@@ -352,7 +352,7 @@ pub async fn api_v1_settings(State(state): State<AppState>) -> Response {
             };
 
             if let Some(obj) = value.as_object_mut() {
-                obj.insert("node_replies_enabled".into(), serde_json::Value::Bool(!state.helipad_config.password.is_empty()));
+                obj.insert("node_replies_enabled".into(), serde_json::Value::Bool(state.helipad_config.node_replies_allowed()));
             }
 
             Json(value).into_response()
@@ -613,6 +613,10 @@ pub async fn api_v1_reply(
     State(state): State<AppState>,
     Form(params): Form<ReplyForm>,
 ) -> Response {
+    if !state.helipad_config.node_replies_enabled {
+        return (StatusCode::FORBIDDEN, "** Replying from the node is disabled by the node_replies_enabled setting").into_response();
+    }
+
     if state.helipad_config.password.is_empty() {
         return (StatusCode::FORBIDDEN, "** Replying from the node requires HELIPAD_PASSWORD to be set").into_response();
     }
