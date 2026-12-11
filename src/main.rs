@@ -119,10 +119,14 @@ fn get_lnd_config(server_config: &Config) -> LightningConfig {
     //If the files are not found in the currect working directory, look for them at their
     //normal LND directory locations
     println!("\nDiscovering LND macaroon file path...");
-    let env_macaroon_path = std::env::var("LND_ADMINMACAROON");
-    //First try from the environment
+    let env_macaroon_path = std::env::var("LND_MACAROON");
+    let legacy_env_macaroon_path = std::env::var("LND_ADMINMACAROON");
+    //First try from the environment.
     if env_macaroon_path.is_ok() {
         lnd_config.macaroon_path = env_macaroon_path.unwrap();
+        println!(" - Trying environment var(LND_MACAROON): [{}]", lnd_config.macaroon_path);
+    } else if legacy_env_macaroon_path.is_ok() {
+        lnd_config.macaroon_path = legacy_env_macaroon_path.unwrap();
         println!(" - Trying environment var(LND_ADMINMACAROON): [{}]", lnd_config.macaroon_path);
     } else if server_config.lnd_macaroon.is_some() || server_config.macaroon.is_some() {
         lnd_config.macaroon_path = server_config.lnd_macaroon.clone().or(server_config.macaroon.clone()).unwrap();

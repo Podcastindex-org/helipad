@@ -23,7 +23,7 @@ If you don't export that variable, it will attempt to connect to "localhost:1000
 Helipad also needs your admin.macaroon and tls.cert files.  It will first look for them in the locations pointed to by these two
 environment variables:
 
- - LND_ADMINMACAROON
+ - LND_MACAROON
  - LND_TLSCERT
 
 Information about the Umbrel app environment is in the umbrel folder for those interested.
