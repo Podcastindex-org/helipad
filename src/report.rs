@@ -51,7 +51,6 @@ impl ReportOptions {
 
         if self.list_sent.is_some() {
             lists.insert("sent");
-            filters.actions.push(ActionType::Invoice);
         }
 
         if self.list_invoices.is_some() {
