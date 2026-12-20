@@ -101,9 +101,12 @@ pub async fn generate_report(db_filepath: &str, options: &ReportOptions) -> Resu
     Ok(csv)
 }
 
-//Build the csv for a list of boosts, stopping at the end index
+//Build the csv for a list of boosts, stopping at the end index. Zero means no end index.
+//Boosts are newest first when going back through old boosts and oldest first otherwise.
 pub fn export_boosts(boosts: Vec<BoostRecord>, old: bool, endex: u64) -> String {
     let mut csv = format!("count,index,{}\n", COMMON_COLUMNS);
+
+    let boosts = boosts.into_iter().filter(|boost| old || endex == 0 || boost.index <= endex);
 
     for (count, boost) in (1u64..).zip(boosts) {
         let index = boost.index;
@@ -113,7 +116,7 @@ pub fn export_boosts(boosts: Vec<BoostRecord>, old: bool, endex: u64) -> String 
         csv.push_str(&format!("{},{},{}\n", count, index, common_columns(boost, value_sat, action_name)));
 
         //If an exit point was given then bail when it's reached
-        if (old && index <= endex) || (!old && index >= endex) {
+        if old && index <= endex {
             break;
         }
     }
