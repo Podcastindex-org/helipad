@@ -67,6 +67,7 @@
               <div class="col-auto">
                 <select name="amount_equality" class="form-select form-select-sm">
                   <option value="=" {{#if equality.eq}}selected{{/if}}>Equal to</option>
+                  <option value="!=" {{#if equality.not_eq}}selected{{/if}}>Not equal to</option>
                   <option value="<" {{#if equality.lt}}selected{{/if}}>Less than</option>
                   <option value=">=" {{#if equality.gte}}selected{{/if}}>Greater than or equal to</option>
                   <option value="=~" {{#if equality.in}}selected{{/if}}>Contains</option>
@@ -164,7 +165,7 @@
             <button type="button" class="btn btn-outline-secondary" data-show="sound-effect" {{#if trigger.sound_file}}style="display:none"{{/if}}>+ Sound</button>
             <button type="button" class="btn btn-outline-secondary" data-show="webhook-effect" {{#if trigger.webhook_url}}style="display:none"{{/if}}>+ Webhook</button>
             <button type="button" class="btn btn-outline-secondary" data-show="osc-effect" {{#if trigger.osc_address}}style="display:none"{{/if}}>+ OSC</button>
-            <button type="button" class="btn btn-outline-secondary" data-show="midi-effect" {{#if trigger.midi_note}}style="display:none"{{/if}}>+ MIDI</button>
+            <button type="button" class="btn btn-outline-secondary" data-show="midi-effect" {{#if trigger.midi_note includeZero=true}}style="display:none"{{/if}}>+ MIDI</button>
           </div>
         </div>
 
@@ -234,7 +235,7 @@
           </div>
         </div>
 
-        <div id="midi-effect" class="filter-section" {{#unless trigger.midi_note}}style="display:none"{{/unless}}>
+        <div id="midi-effect" class="filter-section" {{#unless trigger.midi_note includeZero=true}}style="display:none"{{/unless}}>
           <div class="mb-3">
             <div class="d-flex justify-content-between align-items-center">
               <label>MIDI (Web MIDI API)</label>
@@ -244,11 +245,11 @@
             <div class="row g-2">
               <div class="col">
                 <label for="midi-note" class="small">Note (0-127)</label>
-                <input id="midi-note" name="midi_note" type="number" min="0" max="127" class="form-control form-control-sm" value="{{#if trigger.midi_note}}{{ trigger.midi_note }}{{/if}}">
+                <input id="midi-note" name="midi_note" type="number" min="0" max="127" class="form-control form-control-sm" value="{{#if trigger.midi_note includeZero=true}}{{ trigger.midi_note }}{{/if}}">
               </div>
               <div class="col">
                 <label for="midi-velocity" class="small">Velocity (0-127)</label>
-                <input id="midi-velocity" name="midi_velocity" type="number" min="0" max="127" class="form-control form-control-sm" value="{{#if trigger.midi_velocity}}{{ trigger.midi_velocity }}{{else}}100{{/if}}">
+                <input id="midi-velocity" name="midi_velocity" type="number" min="0" max="127" class="form-control form-control-sm" value="{{#if trigger.midi_velocity includeZero=true}}{{ trigger.midi_velocity }}{{else}}100{{/if}}">
               </div>
             </div>
             <div class="row g-2 mt-2">

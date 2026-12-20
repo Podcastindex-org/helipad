@@ -309,6 +309,7 @@ pub async fn trigger_settings_load(
         "podcasts": podcasts,
         "equality": json!({
             "eq": amount_equality == "=",
+            "not_eq": amount_equality == "!=",
             "in": amount_equality == "=~",
             "lt": amount_equality == "<",
             "gte": amount_equality == ">=",

@@ -80,7 +80,7 @@
         </span>
       {{/if}}
 
-      {{#if midi_note}}
+      {{#if midi_note includeZero=true}}
         <span class="ms-2" style="white-space: nowrap;">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-music-note-beamed align-text-top" viewBox="0 0 16 16">
             <path d="M6 13c0 1.105-1.12 2-2.5 2S1 14.105 1 13s1.12-2 2.5-2 2.5.896 2.5 2m9-2c0 1.105-1.12 2-2.5 2s-2.5-.895-2.5-2 1.12-2 2.5-2 2.5.895 2.5 2"/>
@@ -94,7 +94,7 @@
       {{#unless sound_file}}
         {{#unless webhook_url}}
           {{#unless osc_address}}
-            {{#unless midi_note}}
+            {{#unless midi_note includeZero=true}}
               <small class="text-muted">None</small>
             {{/unless}}
           {{/unless}}
