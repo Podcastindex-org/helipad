@@ -69,13 +69,29 @@ impl ReportOptions {
     }
 }
 
-//Build the csv for a report
-pub async fn generate_report(db_filepath: &str, options: &ReportOptions) -> Result<String, ReportError> {
-    let (lists, filters) = options.lists_and_filters();
+//Get every record matching the filters from each list ("boost", "stream" or "sent"), oldest first
+pub fn get_report_records(db_filepath: &str, lists: BTreeSet<&'static str>, filters: &BoostFilters) -> Result<Vec<(&'static str, Vec<BoostRecord>)>, ReportError> {
+    let mut records = Vec::new();
 
-    let btc_prices = match (options.include_usd, options.start_date, options.end_date) {
-        (Some(_), Some(start), Some(end)) => fetch_btc_prices(start, end).await.map_err(ReportError::BtcPrices)?,
-        _ => None,
+    for list in lists {
+        let boosts = match list {
+            "stream" => dbif::get_streams_from_db(db_filepath, 0, 0, false, false, filters.clone()),
+            "sent" => dbif::get_payments_from_db(db_filepath, 0, 0, false, false, filters.clone()),
+            _ => dbif::get_boosts_from_db(db_filepath, 0, 0, false, false, filters.clone()),
+        }.map_err(ReportError::Boosts)?;
+
+        records.push((list, boosts));
+    }
+
+    Ok(records)
+}
+
+//Build the report csv for the given records.
+//Adds USD values if a start and end time to get BTC prices for is given.
+pub async fn build_report_csv(records: Vec<(&'static str, Vec<BoostRecord>)>, usd_range: Option<(u64, u64)>) -> Result<String, ReportError> {
+    let btc_prices = match usd_range {
+        Some((start, end)) => fetch_btc_prices(start, end).await.map_err(ReportError::BtcPrices)?,
+        None => None,
     };
 
     let mut csv = format!("index,type,{}", COMMON_COLUMNS);
@@ -86,19 +102,31 @@ pub async fn generate_report(db_filepath: &str, options: &ReportOptions) -> Resu
 
     csv.push('\n');
 
-    for list in lists {
-        let boosts = match list {
-            "stream" => dbif::get_streams_from_db(db_filepath, 0, 0, false, false, filters.clone()),
-            "sent" => dbif::get_payments_from_db(db_filepath, 0, 0, false, false, filters.clone()),
-            _ => dbif::get_boosts_from_db(db_filepath, 0, 0, false, false, filters.clone()),
-        }.map_err(ReportError::Boosts)?;
-
+    for (list, boosts) in records {
         for boost in boosts {
             csv.push_str(&report_row(list, boost, btc_prices.as_ref()).map_err(ReportError::Boosts)?);
         }
     }
 
     Ok(csv)
+}
+
+//Build the csv for the report selected on the web UI's Report tab
+pub async fn generate_report(db_filepath: &str, options: &ReportOptions) -> Result<String, ReportError> {
+    let (lists, filters) = options.lists_and_filters();
+    let usd_range = options.start_date.zip(options.end_date).filter(|_| options.include_usd.is_some());
+    let records = get_report_records(db_filepath, lists, &filters)?;
+
+    build_report_csv(records, usd_range).await
+}
+
+//Get boosts, streams or sent payments from the db, unescaped. Unknown list names read boosts.
+pub fn get_list_from_db(db_filepath: &str, list: &str, index: u64, max: u64, old: bool, filters: BoostFilters) -> Result<Vec<BoostRecord>, Box<dyn Error>> {
+    match list {
+        "streams" => dbif::get_streams_from_db(db_filepath, index, max, old, false, filters),
+        "sent" => dbif::get_payments_from_db(db_filepath, index, max, old, false, filters),
+        _ => dbif::get_boosts_from_db(db_filepath, index, max, old, false, filters),
+    }
 }
 
 //Build the csv for a list of boosts, stopping at the end index. Zero means no end index.
