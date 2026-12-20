@@ -8,7 +8,7 @@ use std::error::Error;
 use lnclient::lnd_client::TLV_KEYSEND;
 use lnclient::{LNClient, Payment};
 
-use crate::LightningConfig;
+use crate::config::LightningConfig;
 
 const MIN_CUSTOM_KEY: u64 = 65536; // lower TLV types are reserved by the lightning protocol
 

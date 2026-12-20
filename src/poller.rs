@@ -1,11 +1,11 @@
-use crate::HelipadConfig;
+use crate::config::HelipadConfig;
 use crate::podcastindex;
 use crate::boost;
 use lnclient::LNClient;
 use crate::lightning;
 use crate::triggers;
 use crate::triggers::TriggerPolicy;
-use crate::WebSocketEvent;
+use crate::websocket::WebSocketEvent;
 use tokio::sync::broadcast;
 use std::sync::Arc;
 use tokio::sync::RwLock;
