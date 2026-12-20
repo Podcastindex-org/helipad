@@ -432,7 +432,7 @@ pub async fn run_server_effects(
     Ok(())
 }
 
-/// Handles sending a webhook and updating its status
+/// Handles sending a webhook and updating its status.
 async fn handle_webhook_effect(
     db_filepath: &str,
     webhook: &WebhookEffect,
@@ -440,33 +440,31 @@ async fn handle_webhook_effect(
 ) {
     let timestamp = Utc::now().timestamp();
 
-    match send_webhook(webhook, boost_with_effects).await {
-        Ok(successful) => {
-            if let Err(e) =
-                dbif::set_trigger_webhook_last_request(db_filepath, webhook.index, successful, timestamp)
-            {
-                eprintln!("Error setting trigger webhook last request status: {}", e);
-            }
-        }
-        Err(e) => {
-            eprintln!("Error sending webhook: {}", e);
-        }
+    let successful = send_webhook(webhook, boost_with_effects)
+        .await
+        .unwrap_or_else(|e| {
+            eprintln!("Error sending webhook: {:#}", e);
+            false
+        });
+
+    if let Err(e) =
+        dbif::set_trigger_webhook_last_request(db_filepath, webhook.index, successful, timestamp)
+    {
+        eprintln!("Error setting trigger webhook last request status: {}", e);
     }
 }
 
-/// Handles sending an OSC message and updating its status
+/// Handles sending an OSC message and updating its status.
 async fn handle_osc_effect(db_filepath: &str, osc: &OscEffect) {
     let timestamp = Utc::now().timestamp();
 
-    match send_osc(osc).await {
-        Ok(successful) => {
-            if let Err(e) = dbif::set_trigger_osc_last_request(db_filepath, osc.index, successful, timestamp) {
-                eprintln!("Error setting trigger OSC last request status: {}", e);
-            }
-        }
-        Err(e) => {
-            eprintln!("Error sending OSC message: {}", e);
-        }
+    let successful = send_osc(osc).await.unwrap_or_else(|e| {
+        eprintln!("Error sending OSC message: {:#}", e);
+        false
+    });
+
+    if let Err(e) = dbif::set_trigger_osc_last_request(db_filepath, osc.index, successful, timestamp) {
+        eprintln!("Error setting trigger OSC last request status: {}", e);
     }
 }
 
