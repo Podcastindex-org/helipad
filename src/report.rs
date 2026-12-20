@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use crate::btc_price::{fetch_btc_prices, BtcPrices};
 use dbif::{ActionType, BoostFilters, BoostRecord};
 use serde::Deserialize;
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::error::Error;
 
 //Columns shared by both exports. They differ in the columns before these.
@@ -30,8 +30,8 @@ pub enum ReportError {
 
 impl ReportOptions {
     //The lists to read and the filters to apply to them
-    fn lists_and_filters(&self) -> (HashSet<&'static str>, BoostFilters) {
-        let mut lists = HashSet::new();
+    fn lists_and_filters(&self) -> (BTreeSet<&'static str>, BoostFilters) {
+        let mut lists = BTreeSet::new(); //sorted, so the lists always come out in the same order
         let mut filters = BoostFilters::new();
 
         if self.list_boosts.is_some() {
