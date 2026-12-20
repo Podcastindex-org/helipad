@@ -6,6 +6,7 @@ use reqwest::redirect::Policy;
 use rosc::{encoder, OscMessage, OscPacket, OscType};
 use serde::Serialize;
 use std::net::UdpSocket;
+use std::path::Path;
 use serde_json::json;
 
 /// Represents a boost record with associated client and server effects
@@ -135,6 +136,69 @@ pub fn apply_trigger_policy(mut bwe: BoostWithEffects, policy: TriggerPolicy) ->
 
     bwe.server_effects.retain(|e| e.webhook.is_some() || e.osc.is_some());
     bwe
+}
+
+/// Saves a trigger and removes the sound file it no longer uses: the new file if the save
+/// failed, otherwise the previous one (`old_sound`) if it was replaced.
+pub fn save_trigger(
+    db_filepath: &str,
+    sound_path: &str,
+    old_sound: Option<&str>,
+    trigger: &dbif::TriggerRecord,
+) -> Result<u64, Box<dyn std::error::Error>> {
+    let new_sound = trigger.sound_file.as_deref();
+    let saved = dbif::save_trigger_to_db(db_filepath, trigger);
+
+    if new_sound != old_sound {
+        let unused = if saved.is_ok() { old_sound } else { new_sound };
+        if let Some(file) = unused {
+            remove_unused_sound(db_filepath, sound_path, file);
+        }
+    }
+
+    saved
+}
+
+/// Deletes a trigger, and its sound file if no other trigger uses it.
+pub fn delete_trigger(
+    db_filepath: &str,
+    sound_path: &str,
+    index: u64,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let sound_file = dbif::get_triggers_from_db(db_filepath)?
+        .into_iter()
+        .find(|trigger| trigger.index == index)
+        .and_then(|trigger| trigger.sound_file);
+
+    dbif::delete_trigger_from_db(db_filepath, index)?;
+
+    if let Some(file) = sound_file {
+        remove_unused_sound(db_filepath, sound_path, &file);
+    }
+
+    Ok(())
+}
+
+// Triggers migrated from numerology can share a sound file, so only remove a file that no
+// trigger uses anymore
+fn remove_unused_sound(db_filepath: &str, sound_path: &str, file: &str) {
+    match dbif::get_triggers_from_db(db_filepath) {
+        Ok(triggers) => {
+            if triggers.iter().any(|t| t.sound_file.as_deref() == Some(file)) {
+                return;
+            }
+        }
+        Err(e) => {
+            eprintln!("** Error checking use of sound file {}: {}.\n", file, e);
+            return;
+        }
+    }
+
+    if let Err(e) = std::fs::remove_file(Path::new(sound_path).join(file)) {
+        eprintln!("** Error removing sound file {}: {}.\n", file, e);
+    }
+
+    println!("** Removed sound file: {}", file);
 }
 
 /// Processes triggers for a boost, finding matching triggers and running the server-side effects the policy allows

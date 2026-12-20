@@ -467,44 +467,40 @@ pub async fn trigger_settings_save(
         trigger.osc_timestamp = existing.osc_timestamp;
     };
 
-    let existing_filename = trigger.sound_file.clone();
+    let sound_path = &state.helipad_config.sound_path;
+    let old_sound = trigger.sound_file.clone();
 
-    let new_filename = match existing_filename.clone() {
-        Some(filename) => filename,
-        None => format!("{}.mp3", Uuid::new_v4()),
-    };
+    //A file input left blank can be submitted as an empty file without a name
+    let upload = parts.sound_file.filter(|field| {
+        field.metadata.file_name.as_deref().is_some_and(|name| !name.is_empty())
+    });
 
-    let new_path = format!("{}/{}", state.helipad_config.sound_path, new_filename);
+    if let Some(field) = upload {
+        //Always use a new file, since triggers migrated from numerology can share one
+        let new_filename = format!("{}.mp3", Uuid::new_v4());
+        let new_path = format!("{}/{}", sound_path, new_filename);
 
-    if let Some(field) = parts.sound_file {
-        // Upload new file
-        let bytes = std::fs::copy(field.contents.path(), &new_path).unwrap_or(0);
-
-        trigger.sound_file = if bytes > 0 {
-            println!("** Wrote sound file to: {}", new_path);
-            Some(new_filename)
-        } else {
-            None
-        };
-
-        trigger.sound_name = field.metadata.file_name.or(trigger.sound_file.clone());
-
-    } else if parts.sound_file_existing.is_none() {
-        // Remove existing file
-        if let Some(filename) = existing_filename {
-            let full_path = format!("{}/{}", state.helipad_config.sound_path, filename);
-
-            match std::fs::remove_file(&full_path) {
-                Ok(_) => println!("** Removed sound file: {}", full_path),
-                Err(e) => eprintln!("** Error removing sound file: {}.", e),
-            };
+        match std::fs::copy(field.contents.path(), &new_path) {
+            Ok(0) => {
+                let _ = std::fs::remove_file(&new_path);
+                return (StatusCode::BAD_REQUEST, "The sound file is empty.").into_response();
+            }
+            Ok(_) => println!("** Wrote sound file to: {}", new_path),
+            Err(e) => {
+                eprintln!("** Error writing sound file {}: {}.\n", new_path, e);
+                let _ = std::fs::remove_file(&new_path);
+                return (StatusCode::INTERNAL_SERVER_ERROR, "** Error writing sound file.").into_response();
+            }
         }
 
+        trigger.sound_file = Some(new_filename);
+        trigger.sound_name = field.metadata.file_name;
+    } else if parts.sound_file_existing.is_none() {
         trigger.sound_file = None;
         trigger.sound_name = None;
     }
 
-    let idx = match dbif::save_trigger_to_db(&db_filepath, &trigger) {
+    let idx = match triggers::save_trigger(&db_filepath, sound_path, old_sound.as_deref(), &trigger) {
         Ok(idx) => idx,
         Err(e) => {
             eprintln!("** Error saving trigger: {}.\n", e);
@@ -524,7 +520,7 @@ pub async fn trigger_settings_delete(
 
     let index = idx.parse().unwrap();
 
-    if let Err(e) = dbif::delete_trigger_from_db(&state.helipad_config.database_file_path, index) {
+    if let Err(e) = triggers::delete_trigger(&state.helipad_config.database_file_path, &state.helipad_config.sound_path, index) {
         eprintln!("** Error deleting trigger: {}.\n", e);
         return (StatusCode::INTERNAL_SERVER_ERROR, "** Error deleting trigger.");
     }

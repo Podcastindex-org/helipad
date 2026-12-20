@@ -188,8 +188,8 @@
                   {{trigger.sound_name}}
                 </div>
                 <button type="button" class="btn btn-sm btn-danger" data-replace-file="#new-sound" data-remove="#existing-sound">Change</button>
-                <input type="hidden" name="sound_file_existing" value="true">
               </div>
+              <input type="hidden" name="sound_file_existing" value="true" class="existing-item">
             {{/if}}
             <div id="new-sound" class="new-item" {{#if trigger.sound_file}}style="display:none"{{/if}}>
               <input class="form-control form-control-sm" type="file" name="sound_file" accept=".mp3">
