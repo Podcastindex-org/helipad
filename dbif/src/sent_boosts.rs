@@ -64,6 +64,7 @@ pub fn get_payments_from_db(filepath: &str, index: u64, max: u64, direction: boo
     } else {
         "idx >= :idx"
     };
+    let order = if direction { "DESC" } else { "ASC" };
 
     conditions.push(cond);
 
@@ -126,10 +127,11 @@ pub fn get_payments_from_db(filepath: &str, index: u64, max: u64, direction: boo
         WHERE
             {}
         ORDER BY
-            idx DESC
+            idx {}
         {}
         ",
         conditions,
+        order,
         limit
     );
 

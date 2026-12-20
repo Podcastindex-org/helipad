@@ -406,6 +406,7 @@ pub fn get_invoices_from_db(filepath: &str, invtype: &str, index: u64, max: u64,
     } else {
         "idx >= :idx"
     };
+    let order = if direction { "DESC" } else { "ASC" };
 
     conditions.push(cond);
 
@@ -481,10 +482,11 @@ pub fn get_invoices_from_db(filepath: &str, invtype: &str, index: u64, max: u64,
         WHERE
             {}
         ORDER BY
-            idx DESC
+            idx {}
         {}
         ",
         conditions,
+        order,
         limit
     );
 
