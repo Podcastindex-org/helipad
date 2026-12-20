@@ -94,7 +94,7 @@ pub async fn generate_report(db_filepath: &str, options: &ReportOptions) -> Resu
         }.map_err(ReportError::Boosts)?;
 
         for boost in boosts {
-            csv.push_str(&report_row(list, boost, btc_prices.as_ref()));
+            csv.push_str(&report_row(list, boost, btc_prices.as_ref()).map_err(ReportError::Boosts)?);
         }
     }
 
@@ -103,7 +103,7 @@ pub async fn generate_report(db_filepath: &str, options: &ReportOptions) -> Resu
 
 //Build the csv for a list of boosts, stopping at the end index. Zero means no end index.
 //Boosts are newest first when going back through old boosts and oldest first otherwise.
-pub fn export_boosts(boosts: Vec<BoostRecord>, old: bool, endex: u64) -> String {
+pub fn export_boosts(boosts: Vec<BoostRecord>, old: bool, endex: u64) -> Result<String, Box<dyn Error>> {
     let mut csv = format!("count,index,{}\n", COMMON_COLUMNS);
 
     let boosts = boosts.into_iter().filter(|boost| old || endex == 0 || boost.index <= endex);
@@ -113,7 +113,7 @@ pub fn export_boosts(boosts: Vec<BoostRecord>, old: bool, endex: u64) -> String 
         let value_sat = msat_to_sat(boost.value_msat).to_string();
         let action_name = quoted(boost.action_name());
 
-        csv.push_str(&format!("{},{},{}\n", count, index, common_columns(boost, value_sat, action_name)));
+        csv.push_str(&format!("{},{},{}\n", count, index, common_columns(boost, value_sat, action_name)?));
 
         //If an exit point was given then bail when it's reached
         if old && index <= endex {
@@ -121,18 +121,18 @@ pub fn export_boosts(boosts: Vec<BoostRecord>, old: bool, endex: u64) -> String 
         }
     }
 
-    csv
+    Ok(csv)
 }
 
-fn report_row(list: &str, boost: BoostRecord, btc_prices: Option<&BtcPrices>) -> String {
+fn report_row(list: &str, boost: BoostRecord, btc_prices: Option<&BtcPrices>) -> Result<String, Box<dyn Error>> {
     let index = boost.index;
-    let time = boost_time(&boost);
+    let time = boost_time(&boost)?;
     let value_sat = msat_to_sat(boost.value_msat);
     let value_sat_total = msat_to_sat(boost.value_msat_total);
 
     let action_name = boost.action_name();
 
-    let mut row = format!("{},{},{}", index, list, common_columns(boost, quoted(value_sat.to_string()), action_name));
+    let mut row = format!("{},{},{}", index, list, common_columns(boost, quoted(value_sat.to_string()), action_name)?);
 
     //Include BTC/USD conversion if set
     if let Some(btc_prices) = btc_prices {
@@ -148,11 +148,11 @@ fn report_row(list: &str, boost: BoostRecord, btc_prices: Option<&BtcPrices>) ->
     }
 
     row.push('\n');
-    row
+    Ok(row)
 }
 
-fn boost_time(boost: &BoostRecord) -> DateTime<Utc> {
-    DateTime::from_timestamp(boost.time, 0).unwrap_or_else(|| panic!("Unable to parse boost time: {}", boost.time))
+fn boost_time(boost: &BoostRecord) -> Result<DateTime<Utc>, Box<dyn Error>> {
+    DateTime::from_timestamp(boost.time, 0).ok_or_else(|| format!("Unable to parse boost time: {}", boost.time).into())
 }
 
 //Whole sats, or zero for anything under one
@@ -166,10 +166,10 @@ fn quoted(field: String) -> String {
 
 //The values for COMMON_COLUMNS. The caller formats value_sat and action_name because
 //the report only quotes the first and the export only quotes the second.
-fn common_columns(boost: BoostRecord, value_sat: String, action_name: String) -> String {
-    let time = boost_time(&boost);
+fn common_columns(boost: BoostRecord, value_sat: String, action_name: String) -> Result<String, Box<dyn Error>> {
+    let time = boost_time(&boost)?;
 
-    [
+    Ok([
         quoted(time.format("%Y-%m-%d %H:%M:%S").to_string()),
         quoted(time.format("%Z").to_string()),
         value_sat,
@@ -188,5 +188,5 @@ fn common_columns(boost: BoostRecord, value_sat: String, action_name: String) ->
         quoted(boost.custom_key.map(|k| k.to_string()).unwrap_or_default()),
         quoted(boost.custom_value.unwrap_or_default()),
         quoted(boost.memo.unwrap_or_default()),
-    ].join(",")
+    ].join(","))
 }

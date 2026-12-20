@@ -112,8 +112,8 @@ pub async fn csv_export_boosts(
         results = dbif::get_boosts_from_db(&state.helipad_config.database_file_path, index, boostcount, old, false, filters);
     }
 
-    match results {
-        Ok(boosts) => csv_response(&list, report::export_boosts(boosts, old, endex)),
+    match results.and_then(|boosts| report::export_boosts(boosts, old, endex)) {
+        Ok(csv) => csv_response(&list, csv),
         Err(e) => {
             eprintln!("** Error getting boosts: {}.\n", e);
             (StatusCode::INTERNAL_SERVER_ERROR, "** Error getting boosts.").into_response()
