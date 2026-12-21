@@ -20,6 +20,10 @@ pub struct BlockchainDataPoint {
 }
 
 pub async fn fetch_btc_prices(start_date: u64, end_date: u64) -> Result<Option<BtcPrices>, reqwest::Error> {
+    if start_date > end_date {
+        return Ok(None); // nothing can be in range
+    }
+
     println!("** Fetching BTC prices from {} to {}", start_date, end_date);
 
     // Calculate time span in days
