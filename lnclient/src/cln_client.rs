@@ -164,6 +164,8 @@ impl LNClient for CLNClient {
     }
 
     async fn send_keysend(&mut self, dest: String, sats: u64, custom_records: HashMap<u64, Vec<u8>>) -> Result<Payment, Box<dyn Error + Send + Sync>> {
+        let amount_msat = sats.checked_mul(1000).ok_or("Amount overflow")?;
+
         let mut extratlvs: Vec<cln::TlvEntry> = Vec::new();
 
         for (idx, val) in &custom_records {
@@ -179,7 +181,7 @@ impl LNClient for CLNClient {
         let request = cln::KeysendRequest {
             destination,
             amount_msat: Some(cln::Amount {
-                msat: sats * 1000
+                msat: amount_msat
             }),
             extratlvs: Some(cln::TlvStream {
                 entries: extratlvs,
