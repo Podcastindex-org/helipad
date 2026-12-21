@@ -5,9 +5,12 @@ use std::collections::HashMap;
 use std::fs;
 use std::error::Error;
 
+use lnclient::lnd_client::TLV_KEYSEND;
 use lnclient::{LNClient, Payment};
 
 use crate::LightningConfig;
+
+const MIN_CUSTOM_KEY: u64 = 65536; // lower TLV types are reserved by the lightning protocol
 
 #[derive(Debug)]
 pub struct BoostError(String);
@@ -97,6 +100,10 @@ async fn send_keysend(lnclient: &mut dyn LNClient, addr: KeysendAddress, sats: u
     dest_custom_records.insert(TLV_PODCASTING20, tlv_json.as_bytes().to_vec());
 
     if let (Some(custom_key), Some(custom_value)) = (addr.custom_key, addr.custom_value) {
+        if custom_key < MIN_CUSTOM_KEY || custom_key == TLV_PODCASTING20 || custom_key == TLV_KEYSEND {
+            return Err(format!("Custom key is not allowed: {}", custom_key).into());
+        }
+
         dest_custom_records.insert(custom_key, custom_value.as_bytes().to_vec());
     }
 
