@@ -73,10 +73,11 @@ pub async fn csv_export_boosts(
     State(state): State<AppState>,
     Query(params): Query<CsvParams>,
 ) -> Response {
-    //Parameter - list (String)
-    let list = match params.list {
-        Some(name) => name,
-        None => "boosts".to_string(),
+    //Parameter - list (String). It's used as the file name, so only known names are allowed.
+    let list = match params.list.as_deref() {
+        Some("streams") => "streams",
+        Some("sent") => "sent",
+        _ => "boosts",
     };
 
     //Parameter - index (unsigned int)
@@ -99,11 +100,11 @@ pub async fn csv_export_boosts(
     }
 
     //Get the boosts/streams/sent from db for returning
-    let result = report::get_list_from_db(&state.helipad_config.database_file_path, &list, index, boostcount, old, BoostFilters::new())
+    let result = report::get_list_from_db(&state.helipad_config.database_file_path, list, index, boostcount, old, BoostFilters::new())
         .and_then(|boosts| report::export_boosts(boosts, old, endex));
 
     match result {
-        Ok(csv) => csv_response(&list, csv),
+        Ok(csv) => csv_response(list, csv),
         Err(e) => {
             eprintln!("** Error getting boosts: {}.\n", e);
             (StatusCode::INTERNAL_SERVER_ERROR, "** Error getting boosts.").into_response()
