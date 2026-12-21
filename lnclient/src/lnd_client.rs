@@ -236,6 +236,7 @@ impl LNClient for LNDClient {
             amt: sats as i64,
             payment_hash: payment_hash.to_vec(),
             dest_custom_records,
+            fee_limit_sat: fee_limit_sat(sats),
             timeout_seconds: 60,
             ..Default::default()
         };
@@ -261,6 +262,7 @@ impl LNClient for LNDClient {
         let req = SendPaymentRequest {
             payment_request,
             dest_custom_records: custom_records,
+            fee_limit_sat: fee_limit_sat(sats),
             timeout_seconds: 60,
             ..Default::default()
         };
@@ -387,6 +389,12 @@ fn parse_invoice(item: LndInvoice) -> Invoice {
     inv
 }
 
+/// Allow routing fees up to 5% of the amount, or 10 sats for small payments.
+/// Without a limit, LND only considers zero-fee routes.
+fn fee_limit_sat(sats: u64) -> i64 {
+    (sats / 20).max(10) as i64
+}
+
 async fn send_payment(client: &mut AuthenticatedRouterClient, payment_request: SendPaymentRequest) -> Result<Payment, Box<dyn Error + Send + Sync>> {
     println!("Sending payment to: {:#?}", payment_request);
 
@@ -404,4 +412,16 @@ async fn send_payment(client: &mut AuthenticatedRouterClient, payment_request: S
     }
 
     Err(Box::new(LNClientError("Payment timed out".into())))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fee_limit_is_five_percent_with_a_minimum() {
+        assert_eq!(fee_limit_sat(1), 10);
+        assert_eq!(fee_limit_sat(200), 10);
+        assert_eq!(fee_limit_sat(10_000), 500);
+    }
 }
