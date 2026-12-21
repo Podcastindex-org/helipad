@@ -21,7 +21,7 @@ where
             Ok(doc) => doc,
             Err(e) => {
                 eprintln!("** Unable to open template file {}: {}.\n", self.0, e);
-                return (StatusCode::BAD_REQUEST, "Unable to open template file").into_response();
+                return (StatusCode::INTERNAL_SERVER_ERROR, "Unable to open template file").into_response();
             }
         };
 
@@ -29,7 +29,7 @@ where
             Ok(rendered) => rendered,
             Err(e) => {
                 eprintln!("** Unable to render template {}: {}.\n", self.0, e);
-                return (StatusCode::BAD_REQUEST, "Unable to render template").into_response();
+                return (StatusCode::INTERNAL_SERVER_ERROR, "Unable to render template").into_response();
             }
         };
 
