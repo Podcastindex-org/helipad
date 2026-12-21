@@ -902,14 +902,25 @@ $(document).ready(function () {
 
                 try {
                     await sendBrowserReplyBoost(boost, reply);
-                    await $.post(`/api/v1/mark_replied`, { 'index': index });
-                    renderReplyButton(index, true);
-                    setTimeout(() => $dialog.modal('hide'), 1000);
                 }
                 catch (err) {
                     alert(err.responseText || err);
                     $('#send-reply').removeClass('loading').prop('disabled', false);
+                    return;
                 }
+
+                // the payment is sent, so never offer to send it again from here on
+                renderReplyButton(index, true);
+
+                try {
+                    await $.post(`/api/v1/mark_replied`, { 'index': index });
+                }
+                catch (err) {
+                    const reason = err.responseText || err.statusText || err;
+                    alert(`Your reply was sent, but Helipad could not mark this boost as replied: ${reason}\n\nDo not send it again.`);
+                }
+
+                setTimeout(() => $dialog.modal('hide'), 1000);
             }
             else { //node boost
                 $.post(`/api/v1/reply`, $form.serialize()).then(result => {
