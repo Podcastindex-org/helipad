@@ -188,7 +188,7 @@ async fn fetch_retry_rss_payment_url(url: &str, allowed_domains: &[String]) -> R
 pub async fn fetch_rss_payment(url: &str, allowed_domains: &[String]) -> Result<Option<RawBoost>, Box<dyn Error>> {
     let x_rss_payment_value = fetch_retry_rss_payment_url(url, allowed_domains).await?;
 
-    let decoded = url_decode(&x_rss_payment_value).expect("UTF-8");
+    let decoded = url_decode(&x_rss_payment_value)?;
     println!("X-RSS-Payment: {}", decoded);
 
     let rss_payment = RssPayment::from_json(&decoded)?;
