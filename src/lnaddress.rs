@@ -10,9 +10,9 @@ use url::{Host, Url};
 use urlencoding::encode as url_encode;
 use serde_json::{json, Value};
 use crate::sanitize::printable;
+use crate::http::read_body;
 
 const MAX_REDIRECTS: usize = 5;
-const MAX_RESPONSE_BYTES: usize = 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub enum LnAddress {
@@ -373,24 +373,10 @@ async fn fetch_endpoint(url: Url) -> Result<Option<String>, Box<dyn Error>> {
     Ok(Some(read_body(response).await?))
 }
 
-async fn read_body(mut response: reqwest::Response) -> Result<String, Box<dyn Error>> {
-    let mut body = Vec::new();
-
-    while let Some(chunk) = response.chunk().await? {
-        if body.len() + chunk.len() > MAX_RESPONSE_BYTES {
-            return Err("Response body too large".into());
-        }
-        body.extend_from_slice(&chunk);
-    }
-
-    // serde_json doesn't accept a byte order mark
-    let body = body.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&body);
-    Ok(String::from_utf8_lossy(body).into_owned())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::http::MAX_RESPONSE_BYTES;
 
     #[test]
     fn truncates_multibyte_comment_without_panicking() {

@@ -6,6 +6,7 @@ use urlencoding::decode as url_decode;
 use regex::Regex;
 use serde::Deserialize;
 use crate::boost::RawBoost;
+use crate::http::read_body;
 use crate::deserializers::{d_blank, d_zero, de_optional_string_or_number};
 
 // Helipad will automatically fetch metadata from these domains
@@ -225,7 +226,7 @@ async fn fetch_podcast_guru_payment(url: &str) -> Result<Option<RawBoost>, Box<d
         .send()
         .await?;
 
-    let body = response.text().await?;
+    let body = read_body(response).await?;
     println!("Podcast Guru Payment Body: {}", body);
     let payment: PodcastGuruPayment = serde_json::from_str(&body)?;
     println!("Podcast Guru Payment: {:#?}", payment);

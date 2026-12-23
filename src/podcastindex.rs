@@ -2,6 +2,8 @@ use reqwest::header::USER_AGENT;
 use serde_json::Value;
 use std::error::Error;
 
+use crate::http::REQUEST_TIMEOUT;
+
 use std::num::NonZeroUsize;
 use lru::LruCache;
 
@@ -61,6 +63,7 @@ pub async fn fetch_api_podcast_episode_by_guid(podcast_guid: &str, episode_guid:
     // call API, get text response, and parse into json
     let response = reqwest::Client::new()
         .get("https://api.podcastindex.org/api/1.0/value/byepisodeguid")
+        .timeout(REQUEST_TIMEOUT)
         .header(USER_AGENT, format!("Helipad/{}", app_version))
         .query(&query)
         .send()

@@ -589,6 +589,7 @@ async fn send_webhook(
 
     let client = reqwest::Client::builder()
         .redirect(Policy::limited(5))
+        .timeout(REQUEST_TIMEOUT)
         .build()
         .context("Unable to build reqwest client")?;
 
@@ -615,7 +616,7 @@ async fn send_webhook(
         .context("Unable to send webhook")?;
 
     let status = res.status();
-    let response = res.text().await;
+    let response = read_body(res).await;
 
     let successful = status.is_success() && response.is_ok();
 

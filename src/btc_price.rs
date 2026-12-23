@@ -3,6 +3,8 @@ use reqwest::header::USER_AGENT;
 use serde::Deserialize;
 use std::collections::HashMap;
 
+use crate::http::REQUEST_TIMEOUT;
+
 #[derive(Debug, Deserialize, Clone)]
 pub struct BtcPrices {
     pub bpi: HashMap<String, f64>,
@@ -36,6 +38,7 @@ pub async fn fetch_btc_prices(start_date: u64, end_date: u64) -> Result<Option<B
 
     // Use Blockchain.com's market price chart API
     let response = client.get("https://api.blockchain.info/charts/market-price")
+        .timeout(REQUEST_TIMEOUT)
         .header(USER_AGENT, format!("Helipad/{}", app_version))
         .query(&[
             ("timespan", timespan.as_str()),
