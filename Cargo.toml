@@ -24,11 +24,9 @@ lru = "0.16.3"
 rand = { version = "0.10.0", features = ["thread_rng"] }
 sha2 = "0.10.7"
 data-encoding = "2.4.0"
-email_address = "0.2.4"
 cookie = "0.18.0"
 jsonwebtoken = { version = "10.3.0", features = ["aws_lc_rs"] }
 axum = { version = "0.8.8", features = ["multipart", "ws"] }
-axum-macros = "0.5.0"
 axum-extra = { version = "0.12.5", features = ["cookie"] }
 axum_typed_multipart = "0.16.5"
 tempfile = "3.10.1"
