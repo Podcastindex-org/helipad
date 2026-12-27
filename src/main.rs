@@ -18,6 +18,7 @@ mod auth;
 mod btc_price;
 mod config;
 mod handlers;
+mod reply;
 mod routes;
 mod template;
 mod websocket;

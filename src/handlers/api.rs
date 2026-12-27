@@ -4,10 +4,10 @@ use axum::{
     response::{Json, IntoResponse, Response},
 };
 
-use crate::{AppState, lightning, podcastindex, boost, metadata, triggers};
+use crate::{AppState, podcastindex, boost, metadata, reply, triggers};
+use crate::reply::{ReplyError, ReplyRequest};
 use dbif::{BoostRecord, BoostFilters};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 //Numerology definitions file
 pub async fn numerology_json(State(state): State<AppState>) -> Response {
@@ -284,14 +284,6 @@ pub async fn api_v1_sent_podcasts(
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-pub struct ReplyForm {
-    index: u64,
-    sats: u64,
-    sender: Option<String>,
-    message: Option<String>,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
 pub struct ReplyResponse {
     success: bool,
     data: BoostRecord,
@@ -299,7 +291,7 @@ pub struct ReplyResponse {
 
 pub async fn api_v1_reply(
     State(state): State<AppState>,
-    Form(params): Form<ReplyForm>,
+    Form(request): Form<ReplyRequest>,
 ) -> Response {
     if !state.helipad_config.node_replies_enabled {
         return (StatusCode::FORBIDDEN, "** Replying from the node is disabled by the node_replies_enabled setting").into_response();
@@ -309,108 +301,14 @@ pub async fn api_v1_reply(
         return (StatusCode::FORBIDDEN, "** Replying from the node requires HELIPAD_PASSWORD to be set").into_response();
     }
 
-    let index = params.index;
-    let sats = params.sats;
-    let sender = params.sender.unwrap_or("Anonymous".into());
-    let message = params.message.unwrap_or("".into());
-
-    let boost = match dbif::get_single_invoice_from_db(&state.helipad_config.database_file_path, index, true) {
-        Ok(Some(boost)) => boost,
-        Ok(None) => {
-            return (StatusCode::INTERNAL_SERVER_ERROR, "** Unknown boost index.").into_response();
-        },
-        Err(_) => {
-            return (StatusCode::INTERNAL_SERVER_ERROR, "** Error finding boost index.").into_response();
-        }
-    };
-
-    let tlv = boost.parse_tlv().unwrap();
-
-    let pub_key = tlv["reply_address"].as_str().unwrap_or_default().to_string();
-
-    let custom_key = match tlv["reply_custom_key"].as_u64() {
-        None => None,
-        Some(0) => None,
-        Some(rck) => Some(rck),
-    };
-
-    let custom_value = match tlv["reply_custom_value"].as_str() {
-        None => None,
-        Some("") => None,
-        Some(rcv) => Some(rcv.to_string()),
-    };
-
-    if pub_key.is_empty() {
-        return (StatusCode::BAD_REQUEST, "** No reply_address found in boost").into_response();
+    match reply::send_reply(&state.helipad_config, &state.version, request).await {
+        Ok(boost) => Json(ReplyResponse {
+            success: true,
+            data: boost,
+        }).into_response(),
+        Err(ReplyError::InvalidBoost(e)) => (StatusCode::BAD_REQUEST, format!("** {}", e)).into_response(),
+        Err(ReplyError::Failed(e)) => (StatusCode::INTERNAL_SERVER_ERROR, format!("** {}", e)).into_response(),
     }
-
-    if custom_key.is_none() && custom_value.is_some() {
-        return (StatusCode::BAD_REQUEST, "** No reply_custom_key found in boost").into_response();
-    }
-
-    if custom_key.is_some() && custom_value.is_none() {
-        return (StatusCode::BAD_REQUEST, "** No reply_custom_value found in boost").into_response();
-    }
-
-    let reply_tlv = json!({
-        "app_name": "Helipad",
-        "app_version": state.version,
-        "podcast": tlv["podcast"].as_str().unwrap_or_default(),
-        "episode": tlv["episode"].as_str().unwrap_or_default(),
-        "name": tlv["sender_name"].as_str().unwrap_or_default(),
-        "sender_name": sender,
-        "message": message,
-        "action": "boost",
-        "value_msat": sats * 1000,
-        "value_msat_total": sats * 1000,
-    });
-
-    let helipad_config = state.helipad_config.clone();
-    let mut lightning = match lightning::connect(&helipad_config.lightning).await {
-        Some(lnclient) => lnclient,
-        None => {
-            return (StatusCode::INTERNAL_SERVER_ERROR, "** Error connecting to lightning node.").into_response();
-        }
-    };
-
-    let payment = match lightning::send_boost(lightning.as_mut(), pub_key, custom_key, custom_value, sats, reply_tlv.clone()).await {
-        Ok(payment) => payment,
-        Err(e) => {
-            eprintln!("** Error sending boost: {}", e);
-            return (StatusCode::INTERNAL_SERVER_ERROR, format!("** Error sending boost: {}", e)).into_response();
-        }
-    };
-
-    let mut cache = podcastindex::GuidCache::new(1);
-
-    let mut boost = match boost::parse_boost_from_payment(payment, &mut cache).await {
-        Some(boost) => boost,
-        None => {
-            eprintln!("** Error parsing sent boost");
-            return (StatusCode::INTERNAL_SERVER_ERROR, "** Error parsing sent boost").into_response();
-        }
-    };
-
-    if let Some(pay_info) = boost.payment_info {
-        boost.payment_info = Some(dbif::PaymentRecord {
-            reply_to_idx: Some(index),
-            ..pay_info
-        });
-    }
-
-    //Give some output
-    println!("Sent Boost: {:#?}", boost);
-
-    //Store in the database
-    match dbif::add_payment_to_db(&state.helipad_config.database_file_path, &boost) {
-        Ok(_) => println!("New sent boost added."),
-        Err(e) => eprintln!("Error adding sent boost: {:#?}", e)
-    }
-
-    Json(ReplyResponse {
-        success: true,
-        data: boost,
-    }).into_response()
 }
 
 #[derive(Debug, Serialize, Deserialize)]
