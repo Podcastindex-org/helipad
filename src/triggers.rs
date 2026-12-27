@@ -552,11 +552,11 @@ async fn send_webhook(
     let status = res.status();
     let response = res.text().await;
 
-    let successful = status == 200 && response.is_ok();
+    let successful = status.is_success() && response.is_ok();
 
     if successful {
-        println!("Webhook sent to {}: {}", effect.url, response.unwrap());
-    } else if status != 200 {
+        println!("Webhook sent to {}: {}", effect.url, printable(&response.unwrap()));
+    } else if !status.is_success() {
         eprintln!(
             "Webhook returned {}: {}",
             status,
