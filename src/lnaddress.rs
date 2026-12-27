@@ -9,11 +9,11 @@ use reqwest::redirect::Policy;
 use url::{Host, Url};
 use urlencoding::encode as url_encode;
 use serde_json::{json, Value};
+use crate::sanitize::printable;
 
 const MAX_REDIRECTS: usize = 5;
 const MAX_RESPONSE_BYTES: usize = 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
-const MAX_PRINTED_CHARS: usize = 500;
 
 pub enum LnAddress {
     Keysend(KeysendAddress),
@@ -265,20 +265,6 @@ fn is_valid_pubkey(pubkey: &str) -> bool {
     pubkey.len() == 66
         && (pubkey.starts_with("02") || pubkey.starts_with("03"))
         && pubkey.bytes().all(|b| b.is_ascii_hexdigit())
-}
-
-/// Shorten untrusted text and replace its control characters so it's safe to print.
-fn printable(text: &str) -> String {
-    let mut printed: String = text.chars()
-        .take(MAX_PRINTED_CHARS)
-        .map(|c| if c.is_control() { char::REPLACEMENT_CHARACTER } else { c })
-        .collect();
-
-    if text.chars().nth(MAX_PRINTED_CHARS).is_some() {
-        printed.push_str("...");
-    }
-
-    printed
 }
 
 fn truncate_chars(text: &str, max_chars: usize) -> String {
@@ -577,12 +563,6 @@ mod tests {
 
         let text = text.replace(r#"{"mandatory": null}"#, "null");
         assert!(parse_response::<LnurlpResponse>(&text).unwrap().payer_data.unwrap().name.is_none());
-    }
-
-    #[test]
-    fn printable_shortens_and_strips_control_characters() {
-        assert_eq!(printable("a\x1b[31m\nb"), "a\u{fffd}[31m\u{fffd}b");
-        assert_eq!(printable(&"x".repeat(MAX_PRINTED_CHARS + 1)), format!("{}...", "x".repeat(MAX_PRINTED_CHARS)));
     }
 
     #[tokio::test]

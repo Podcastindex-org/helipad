@@ -21,6 +21,7 @@ mod handlers;
 mod reply;
 mod report;
 mod routes;
+mod sanitize;
 mod template;
 mod websocket;
 mod lightning;
