@@ -74,6 +74,10 @@ fn verify_jwt_cookie(jar: &CookieJar, secret: &String) -> Option<JwtClaims> {
 }
 
 fn verify_jwt_header(req: &Request, secret: &String) -> Option<JwtClaims> {
+    if secret.is_empty() {
+        return None; // no secret
+    }
+
     let authorization = match req.headers().get(header::AUTHORIZATION) {
         Some(val) => val.to_str().unwrap_or(""),
         None => {
