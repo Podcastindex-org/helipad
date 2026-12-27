@@ -4,196 +4,39 @@ use axum::{
     response::{IntoResponse, Response},
 };
 
-use chrono::DateTime;
-use crate::AppState;
-use crate::btc_price::fetch_btc_prices;
+use crate::{AppState, report};
+use crate::report::{ReportError, ReportOptions};
 use crate::template::HtmlTemplate;
-use dbif::{ActionType, BoostFilters, BoostRecord};
+use dbif::BoostFilters;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::collections::HashSet;
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct ReportGenerateForm {
-    list_boosts: Option<bool>,
-    list_streams: Option<bool>,
-    list_auto: Option<bool>,
-    list_sent: Option<bool>,
-    list_invoices: Option<bool>,
-    podcast: String,
-    start_date: Option<u64>,
-    end_date: Option<u64>,
-    include_usd: Option<bool>,
-}
 
 pub async fn report_generate(
     State(state): State<AppState>,
-    Form(form): Form<ReportGenerateForm>,
+    Form(options): Form<ReportOptions>,
 ) -> impl IntoResponse {
-    println!("** report_generate({:#?})", form.clone());
+    println!("** report_generate({:#?})", options);
 
-    let mut lists = HashSet::new();
-    let mut filters = BoostFilters::new();
-
-    if form.list_boosts.is_some() {
-        lists.insert("boost");
-        filters.actions.push(ActionType::Boost);
-    }
-
-    if form.list_auto.is_some() {
-        lists.insert("boost");
-        filters.actions.push(ActionType::Auto);
-    }
-
-    if form.list_streams.is_some() {
-        lists.insert("stream");
-        filters.actions.push(ActionType::Stream);
-    }
-
-    if form.list_sent.is_some() {
-        lists.insert("sent");
-        filters.actions.push(ActionType::Invoice);
-    }
-
-    if form.list_invoices.is_some() {
-        lists.insert("boost");
-        filters.actions.push(ActionType::Invoice);
-    }
-
-    if !form.podcast.is_empty() {
-        filters.podcast = Some(form.podcast);
-    }
-
-    if let Some(val) = form.start_date {
-        filters.start_date = Some(val);
-    }
-
-    if let Some(val) = form.end_date {
-        filters.end_date = Some(val);
-    }
-
-    let mut btc_prices = None;
-
-    if form.include_usd.is_some() && form.start_date.is_some() && form.end_date.is_some() {
-        let prices = fetch_btc_prices(form.start_date.unwrap(), form.end_date.unwrap()).await;
-
-        if let Err(e) = prices {
+    match report::generate_report(&state.helipad_config.database_file_path, &options).await {
+        Ok(csv) => csv_response("report", csv),
+        Err(ReportError::BtcPrices(e)) => {
             eprintln!("** Error getting btc prices: {}.\n", e);
-            return (StatusCode::INTERNAL_SERVER_ERROR, "** Error getting btc prices.").into_response();
+            (StatusCode::INTERNAL_SERVER_ERROR, "** Error getting btc prices.").into_response()
         }
-
-        btc_prices = prices.unwrap();
-    }
-
-    let index = 0;
-    let boostcount = 0;
-    let direction = false;
-
-    let mut csv = String::new();
-
-    //CSV column name header
-    let mut headers = "index,type,time,timezone,value_sat,value_sat_total,value_msat,value_msat_total,action,action_name,sender,app,message,podcast,episode,remote_podcast,remote_episode,custom_key,custom_value,memo".to_string();
-
-    if btc_prices.is_some() {
-        headers.push_str(",btc_close,value_usd,value_usd_total");
-    }
-
-    csv.push_str(&headers);
-    csv.push('\n');
-
-    for list in lists {
-        let results;
-
-        if list == "boost" {
-            results = dbif::get_boosts_from_db(&state.helipad_config.database_file_path, index, boostcount, direction, false, filters.clone());
-        }
-        else if list == "stream" {
-            results = dbif::get_streams_from_db(&state.helipad_config.database_file_path, index, boostcount, direction, false, filters.clone());
-        }
-        else if list == "sent" {
-            results = dbif::get_payments_from_db(&state.helipad_config.database_file_path, index, boostcount, direction, false, filters.clone());
-        }
-        else {
-            continue;
-        }
-
-        if let Err(e) = results {
+        Err(ReportError::Boosts(e)) => {
             eprintln!("** Error getting boosts: {}.\n", e);
-            return (StatusCode::INTERNAL_SERVER_ERROR, "** Error getting boosts.").into_response();
-        }
-
-        let boosts = results.unwrap();
-
-        //Iterate the boost set
-        for boost in boosts {
-            //Parse out a friendly date
-            let dt = DateTime::from_timestamp(boost.time, 0).unwrap_or_else(|| panic!("Unable to parse boost time: {}", boost.time));
-            let boost_time = dt.format("%Y-%m-%d %H:%M:%S").to_string();
-            let boost_timezone = dt.format("%Z").to_string();
-
-            //Translate to sats
-            let mut value_sat = 0;
-            if boost.value_msat >= 1000 {
-                value_sat = boost.value_msat / 1000;
-            }
-
-            let mut value_sat_total = 0;
-            if boost.value_msat_total >= 1000 {
-                value_sat_total = boost.value_msat_total / 1000;
-            }
-
-            //The main export data formatting
-            csv.push_str(
-                format!(
-                    "{},{},\"{}\",\"{}\",\"{}\",{},{},{},{},{},\"{}\",\"{}\",\"{}\",\"{}\",\"{}\",\"{}\",\"{}\",\"{}\",\"{}\",\"{}\"",
-                    boost.index,
-                    list,
-                    boost_time,
-                    boost_timezone,
-                    value_sat,
-                    value_sat_total,
-                    boost.value_msat,
-                    boost.value_msat_total,
-                    boost.action as u8,
-                    boost.action_name(),
-                    BoostRecord::escape_for_csv(boost.sender),
-                    BoostRecord::escape_for_csv(boost.app),
-                    BoostRecord::escape_for_csv(boost.message),
-                    BoostRecord::escape_for_csv(boost.podcast),
-                    BoostRecord::escape_for_csv(boost.episode),
-                    BoostRecord::escape_for_csv(boost.remote_podcast.unwrap_or("".to_string())),
-                    BoostRecord::escape_for_csv(boost.remote_episode.unwrap_or("".to_string())),
-                    BoostRecord::escape_for_csv(boost.custom_key.map(|k| k.to_string()).unwrap_or_default()),
-                    BoostRecord::escape_for_csv(boost.custom_value.unwrap_or("".to_string())),
-                    BoostRecord::escape_for_csv(boost.memo.unwrap_or("".to_string()))
-                ).as_str()
-            );
-
-            //Include BTC/USD conversion if set
-            if let Some(btc_prices) = &btc_prices {
-                let date = dt.format("%Y-%m-%d").to_string();
-
-                if let Some(btc_price) = btc_prices.bpi.get(&date) {
-                    let sat_price = btc_price / 100_000_000.0;
-                    let value_usd = (value_sat as f64) * sat_price;
-                    let value_usd_total = (value_sat_total as f64) * sat_price;
-
-                    csv.push_str(format!(",{},{},{}", btc_price, value_usd, value_usd_total).as_str());
-                } else {
-                    csv.push_str(",,,");
-                }
-            }
-
-            csv.push('\n');
+            (StatusCode::INTERNAL_SERVER_ERROR, "** Error getting boosts.").into_response()
         }
     }
+}
 
-    // return csv
+//Send csv as a file download
+fn csv_response(name: &str, csv: String) -> Response {
     (
         StatusCode::OK,
         [
             (header::CONTENT_TYPE, "text/plain; charset=utf-8".to_string()),
-            (header::CONTENT_DISPOSITION, "attachment; filename=\"report.csv\"".to_string())
+            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{}.csv\"", name))
         ],
         csv
     ).into_response()
@@ -270,75 +113,7 @@ pub async fn csv_export_boosts(
     }
 
     match results {
-        Ok(boosts) => {
-            let mut csv = String::new();
-
-            //CSV column name header
-            csv.push_str("count,index,time,timezone,value_sat,value_sat_total,value_msat,value_msat_total,action,action_name,sender,app,message,podcast,episode,remote_podcast,remote_episode,custom_key,custom_value,memo\n");
-
-            //Iterate the boost set
-            let mut count: u64 = 1;
-            for boost in boosts {
-                //Parse out a friendly date
-                let dt = DateTime::from_timestamp(boost.time, 0).unwrap_or_else(|| panic!("Unable to parse boost time: {}", boost.time));
-                let boost_time = dt.format("%Y-%m-%d %H:%M:%S").to_string();
-                let boost_timezone = dt.format("%Z").to_string();
-
-                //Translate to sats
-                let mut value_sat = 0;
-                if boost.value_msat >= 1000 {
-                    value_sat = boost.value_msat / 1000;
-                }
-                let mut value_sat_total = 0;
-                if boost.value_msat_total >= 1000 {
-                    value_sat_total = boost.value_msat_total / 1000;
-                }
-
-                //The main export data formatting
-                csv.push_str(
-                    format!(
-                        "{},{},\"{}\",\"{}\",{},{},{},{},{},\"{}\",\"{}\",\"{}\",\"{}\",\"{}\",\"{}\",\"{}\",\"{}\",\"{}\",\"{}\",\"{}\"\n",
-                        count,
-                        boost.index,
-                        boost_time,
-                        boost_timezone,
-                        value_sat,
-                        value_sat_total,
-                        boost.value_msat,
-                        boost.value_msat_total,
-                        boost.action as u8,
-                        boost.action_name(),
-                        BoostRecord::escape_for_csv(boost.sender),
-                        BoostRecord::escape_for_csv(boost.app),
-                        BoostRecord::escape_for_csv(boost.message),
-                        BoostRecord::escape_for_csv(boost.podcast),
-                        BoostRecord::escape_for_csv(boost.episode),
-                        BoostRecord::escape_for_csv(boost.remote_podcast.unwrap_or("".to_string())),
-                        BoostRecord::escape_for_csv(boost.remote_episode.unwrap_or("".to_string())),
-                        BoostRecord::escape_for_csv(boost.custom_key.map(|k| k.to_string()).unwrap_or_default()),
-                        BoostRecord::escape_for_csv(boost.custom_value.unwrap_or("".to_string())),
-                        BoostRecord::escape_for_csv(boost.memo.unwrap_or("".to_string()))
-                    ).as_str()
-                );
-
-                //Keep count
-                count += 1;
-
-                //If an exit point was given then bail when it's reached
-                if (old && boost.index <= endex) || (!old && boost.index >= endex) {
-                    break;
-                }
-            }
-
-            (
-                StatusCode::OK,
-                [
-                    (header::CONTENT_TYPE, "text/plain; charset=utf-8".to_string()),
-                    (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{}.csv\"", list))
-                ],
-                csv
-            ).into_response()
-        }
+        Ok(boosts) => csv_response(&list, report::export_boosts(boosts, old, endex)),
         Err(e) => {
             eprintln!("** Error getting boosts: {}.\n", e);
             (StatusCode::INTERNAL_SERVER_ERROR, "** Error getting boosts.").into_response()
