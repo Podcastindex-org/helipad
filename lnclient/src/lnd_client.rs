@@ -214,6 +214,8 @@ impl LNClient for LNDClient {
     }
 
     async fn send_keysend(&mut self, destination: String, sats: u64, custom_records: HashMap<u64, Vec<u8>>) -> Result<Payment, Box<dyn Error + Send + Sync>> {
+        let amt = i64::try_from(sats).map_err(|_| "Amount overflow")?;
+
         // convert pub key hash to raw bytes
         let raw_pubkey = HEXLOWER.decode(destination.as_bytes())?;
     
@@ -233,7 +235,7 @@ impl LNClient for LNDClient {
 
         let req = SendPaymentRequest {
             dest: raw_pubkey,
-            amt: sats as i64,
+            amt,
             payment_hash: payment_hash.to_vec(),
             dest_custom_records,
             fee_limit_sat: fee_limit_sat(sats),
