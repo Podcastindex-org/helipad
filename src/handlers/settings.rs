@@ -104,6 +104,14 @@ pub async fn general_settings_save(
     HtmlTemplate("webroot/template/general-settings.hbs", json!({"settings": settings, "saved": true}))
 }
 
+//Parse the index in a settings url, where "add" is 0 if a new item can be added
+fn parse_index(idx: &str, allow_add: bool) -> Result<u64, (StatusCode, &'static str)> {
+    match idx {
+        "add" if allow_add => Ok(0),
+        idx => idx.parse().map_err(|_| (StatusCode::BAD_REQUEST, "Invalid index")),
+    }
+}
+
 pub fn numerology_list(db_filepath: &String) -> impl IntoResponse {
     let results = dbif::get_numerology_from_db(db_filepath).unwrap();
     HtmlTemplate("webroot/template/numerology-list.hbs", json!({"numerology": results}))
@@ -116,11 +124,11 @@ pub async fn numerology_settings_list(State(state): State<AppState>) -> impl Int
 pub async fn numerology_settings_load(
     State(state): State<AppState>,
     Path(idx): Path<String>,
-) -> impl IntoResponse {
+) -> Response {
 
-    let index = match idx.as_str() {
-        "add" => 0,
-        idx => idx.parse().unwrap(),
+    let index = match parse_index(&idx, true) {
+        Ok(index) => index,
+        Err(e) => return e.into_response(),
     };
 
     let result = if index > 0 {
@@ -144,7 +152,7 @@ pub async fn numerology_settings_load(
         }),
     });
 
-    HtmlTemplate("webroot/template/numerology-edit.hbs", params)
+    HtmlTemplate("webroot/template/numerology-edit.hbs", params).into_response()
 }
 
 #[derive(Debug, TryFromMultipart)]
@@ -163,9 +171,9 @@ pub async fn numerology_settings_save(
 ) -> Response {
     let db_filepath = state.helipad_config.database_file_path;
 
-    let index = match idx.as_str() {
-        "add" => 0,
-        idx => idx.parse().unwrap(),
+    let index = match parse_index(&idx, true) {
+        Ok(index) => index,
+        Err(e) => return e.into_response(),
     };
 
     let numero = NumerologyRecord {
@@ -195,7 +203,10 @@ pub async fn numerology_settings_delete(
     Path(idx): Path<String>
 ) -> impl IntoResponse {
 
-    let index = idx.parse().unwrap();
+    let index = match parse_index(&idx, false) {
+        Ok(index) => index,
+        Err(e) => return e,
+    };
 
     if let Err(e) = dbif::delete_numerology_from_db(&state.helipad_config.database_file_path, index) {
         eprintln!("** Error deleting numerology: {}.\n", e);
@@ -234,7 +245,7 @@ pub async fn numerology_settings_patch(
 ) -> Result<impl IntoResponse, (StatusCode, &'static str)> {
     let db_filepath = state.helipad_config.database_file_path;
 
-    let index = idx.parse().unwrap();
+    let index = parse_index(&idx, false)?;
 
     let mut numero = match dbif::load_numerology_from_db(&db_filepath, index) {
         Ok(num) => num,
@@ -272,11 +283,11 @@ pub async fn trigger_settings_list(State(state): State<AppState>) -> impl IntoRe
 pub async fn trigger_settings_load(
     State(state): State<AppState>,
     Path(idx): Path<String>,
-) -> impl IntoResponse {
+) -> Response {
 
-    let index = match idx.as_str() {
-        "add" => 0,
-        idx => idx.parse().unwrap(),
+    let index = match parse_index(&idx, true) {
+        Ok(index) => index,
+        Err(e) => return e.into_response(),
     };
 
     let result = if index > 0 {
@@ -347,7 +358,7 @@ pub async fn trigger_settings_load(
         }),
     });
 
-    HtmlTemplate("webroot/template/trigger-edit.hbs", params)
+    HtmlTemplate("webroot/template/trigger-edit.hbs", params).into_response()
 }
 
 #[derive(Debug, TryFromMultipart)]
@@ -395,9 +406,9 @@ pub async fn trigger_settings_save(
     println!("** trigger_settings_save({:?})", parts);
     let db_filepath = state.helipad_config.database_file_path;
 
-    let index = match idx.as_str() {
-        "add" => 0,
-        idx => idx.parse().unwrap(),
+    let index = match parse_index(&idx, true) {
+        Ok(index) => index,
+        Err(e) => return e.into_response(),
     };
 
     let mut trigger = TriggerRecord {
@@ -527,7 +538,10 @@ pub async fn trigger_settings_delete(
     Path(idx): Path<String>
 ) -> impl IntoResponse {
 
-    let index = idx.parse().unwrap();
+    let index = match parse_index(&idx, false) {
+        Ok(index) => index,
+        Err(e) => return e,
+    };
 
     if let Err(e) = triggers::delete_trigger(&state.helipad_config.database_file_path, &state.helipad_config.sound_path, index) {
         eprintln!("** Error deleting trigger: {}.\n", e);
@@ -543,12 +557,9 @@ pub async fn trigger_settings_test(
     State(state): State<AppState>,
     Path(idx): Path<String>
 ) -> Response {
-    let index: u64 = match idx.parse() {
-        Ok(i) => i,
-        Err(e) => {
-            eprintln!("** Invalid trigger index: {}.\n", e);
-            return (StatusCode::BAD_REQUEST, "Invalid trigger index").into_response();
-        }
+    let index = match parse_index(&idx, false) {
+        Ok(index) => index,
+        Err(e) => return e.into_response(),
     };
 
     let trigger = match dbif::load_trigger_from_db(&state.helipad_config.database_file_path, index) {
@@ -594,7 +605,7 @@ pub async fn trigger_settings_patch(
 ) -> Result<impl IntoResponse, (StatusCode, &'static str)> {
     let db_filepath = state.helipad_config.database_file_path;
 
-    let index = idx.parse().unwrap();
+    let index = parse_index(&idx, false)?;
 
     let mut trigger = match dbif::load_trigger_from_db(&db_filepath, index) {
         Ok(num) => num,
