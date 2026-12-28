@@ -15,6 +15,8 @@ pub struct ReplyRequest {
 
 #[derive(Debug, PartialEq)]
 pub enum ReplyError {
+    //The amount can't be sent
+    InvalidAmount(String),
     //The boost can't be replied to
     InvalidBoost(String),
     //The reply couldn't be sent
@@ -51,7 +53,19 @@ impl ReplyDestination {
     }
 }
 
-fn build_reply_tlv(tlv: &Value, version: &str, sats: u64, sender: &str, message: &str) -> Value {
+//Convert the reply amount to msats. Amounts are stored and sent to LND as i64, so it has to fit in one
+fn reply_amount_msat(sats: u64) -> Result<i64, ReplyError> {
+    if sats == 0 {
+        return Err(ReplyError::InvalidAmount("Amount must be at least 1 sat".into()));
+    }
+
+    i64::try_from(sats)
+        .ok()
+        .and_then(|sats| sats.checked_mul(1000))
+        .ok_or_else(|| ReplyError::InvalidAmount("Amount is too large".into()))
+}
+
+fn build_reply_tlv(tlv: &Value, version: &str, value_msat: i64, sender: &str, message: &str) -> Value {
     json!({
         "app_name": "Helipad",
         "app_version": version,
@@ -61,8 +75,8 @@ fn build_reply_tlv(tlv: &Value, version: &str, sats: u64, sender: &str, message:
         "sender_name": sender,
         "message": message,
         "action": "boost",
-        "value_msat": sats * 1000,
-        "value_msat_total": sats * 1000,
+        "value_msat": value_msat,
+        "value_msat_total": value_msat,
     })
 }
 
@@ -70,6 +84,7 @@ fn build_reply_tlv(tlv: &Value, version: &str, sats: u64, sender: &str, message:
 pub async fn send_reply(config: &HelipadConfig, version: &str, request: ReplyRequest) -> Result<BoostRecord, ReplyError> {
     let index = request.index;
     let sats = request.sats;
+    let value_msat = reply_amount_msat(sats)?;
     let sender = request.sender.unwrap_or("Anonymous".into());
     let message = request.message.unwrap_or_default();
 
@@ -85,7 +100,7 @@ pub async fn send_reply(config: &HelipadConfig, version: &str, request: ReplyReq
     })?;
 
     let destination = ReplyDestination::from_tlv(&tlv)?;
-    let reply_tlv = build_reply_tlv(&tlv, version, sats, &sender, &message);
+    let reply_tlv = build_reply_tlv(&tlv, version, value_msat, &sender, &message);
 
     let mut lightning = match lightning::connect(&config.lightning).await {
         Some(lnclient) => lnclient,
@@ -134,4 +149,21 @@ pub async fn send_reply(config: &HelipadConfig, version: &str, request: ReplyReq
     }
 
     Ok(boost)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reply_amount_must_be_positive_and_fit_in_i64_msats() {
+        let max_sats = i64::MAX as u64 / 1000;
+
+        assert_eq!(reply_amount_msat(100), Ok(100_000));
+        assert_eq!(reply_amount_msat(max_sats), Ok(max_sats as i64 * 1000));
+
+        for sats in [0, max_sats + 1, u64::MAX] {
+            assert!(matches!(reply_amount_msat(sats), Err(ReplyError::InvalidAmount(_))), "{} sats", sats);
+        }
+    }
 }

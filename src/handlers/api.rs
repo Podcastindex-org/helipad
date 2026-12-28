@@ -306,7 +306,7 @@ pub async fn api_v1_reply(
             success: true,
             data: boost,
         }).into_response(),
-        Err(ReplyError::InvalidBoost(e)) => (StatusCode::BAD_REQUEST, format!("** {}", e)).into_response(),
+        Err(ReplyError::InvalidAmount(e) | ReplyError::InvalidBoost(e)) => (StatusCode::BAD_REQUEST, format!("** {}", e)).into_response(),
         Err(ReplyError::Failed(e)) => (StatusCode::INTERNAL_SERVER_ERROR, format!("** {}", e)).into_response(),
     }
 }
