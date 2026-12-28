@@ -33,6 +33,7 @@ pub struct GeneralSettingsMultipart {
     auto_expand_boost_gifs: Option<bool>,
     fetch_metadata: Option<bool>,
     metadata_whitelist: Option<String>,
+    custom_pew: Option<bool>,
 
     // The `unlimited arguments` means that this field will be limited to the
     // total size of the request body. If you want to limit the size of this
@@ -79,7 +80,9 @@ pub async fn general_settings_save(
         field.metadata.file_name.as_deref().is_some_and(|name| !name.is_empty())
     });
 
-    if let Some(field) = upload {
+    if !parts.custom_pew.unwrap_or(false) {
+        settings.custom_pew_file = None;
+    } else if let Some(field) = upload {
         let from_path = field.contents.path();
         let to_path =  format!("{}/custom_pew.mp3", state.helipad_config.sound_path);
         let bytes = std::fs::copy(from_path, &to_path).unwrap_or(0);
