@@ -74,7 +74,12 @@ pub async fn general_settings_save(
         settings.hide_boosts_below = None;
     }
 
-    if let Some(field) = parts.custom_pew_file {
+    //A file input left blank can be submitted as an empty file without a name
+    let upload = parts.custom_pew_file.filter(|field| {
+        field.metadata.file_name.as_deref().is_some_and(|name| !name.is_empty())
+    });
+
+    if let Some(field) = upload {
         let from_path = field.contents.path();
         let to_path =  format!("{}/custom_pew.mp3", state.helipad_config.sound_path);
         let bytes = std::fs::copy(from_path, &to_path).unwrap_or(0);
