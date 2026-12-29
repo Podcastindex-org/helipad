@@ -129,5 +129,7 @@ pub fn router(state: AppState) -> Router {
             )),
         ))
 
+        .layer(middleware::from_fn(auth::reject_cross_origin_changes))
+
         .with_state(state)
 }

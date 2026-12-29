@@ -1,6 +1,6 @@
 use axum::{
     extract::{Form, Request, State},
-    http::{header, StatusCode},
+    http::{header, HeaderMap, StatusCode},
     middleware::Next,
     response::{Json, Redirect, IntoResponse, Response},
 };
@@ -151,6 +151,29 @@ fn new_jwt_cookie(secret: String, long_lived: bool) -> Cookie<'static> {
         .build();
 }
 
+//Browsers send an Origin with every change they request. Other API clients don't, so they're allowed.
+fn is_cross_origin(headers: &HeaderMap) -> bool {
+    let header = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
+
+    if !headers.contains_key("origin") || header("sec-fetch-site") == Some("same-origin") {
+        return false;
+    }
+
+    match header("origin").and_then(|origin| origin.split_once("://")) {
+        Some((_, host)) => header("host") != Some(host),
+        None => true, // "null"
+    }
+}
+
+//Other sites can read the api, but can't change anything
+pub async fn reject_cross_origin_changes(req: Request, next: Next) -> Response {
+    if !req.method().is_safe() && is_cross_origin(req.headers()) {
+        return (StatusCode::FORBIDDEN, "Cross-origin request rejected").into_response();
+    }
+
+    next.run(req).await
+}
+
 pub async fn auth_middleware(
     State(state): State<AppState>,
     jar: CookieJar,
@@ -259,4 +282,35 @@ pub async fn api_v1_login(
         "message": "Invalid password",
     });
     return (StatusCode::UNAUTHORIZED, Json(resp)).into_response();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detects_cross_origin_requests() {
+        for (origin, fetch_site, expected) in [
+            (None, None, false),
+            (Some("http://umbrel.local:2112"), None, false),
+            (Some("http://umbrel.local:3000"), None, true),
+            (Some("https://evil.example"), None, true),
+            (Some("https://evil.example"), Some("cross-site"), true),
+            (Some("null"), None, true),
+            (Some("https://proxy.example"), Some("same-origin"), false),
+        ] {
+            let mut headers = HeaderMap::new();
+            headers.insert("host", "umbrel.local:2112".parse().unwrap());
+
+            if let Some(origin) = origin {
+                headers.insert("origin", origin.parse().unwrap());
+            }
+
+            if let Some(fetch_site) = fetch_site {
+                headers.insert("sec-fetch-site", fetch_site.parse().unwrap());
+            }
+
+            assert_eq!(is_cross_origin(&headers), expected, "{:?} {:?}", origin, fetch_site);
+        }
+    }
 }
