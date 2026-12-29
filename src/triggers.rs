@@ -1,3 +1,4 @@
+use crate::http::{read_body, REQUEST_TIMEOUT};
 use crate::sanitize::printable;
 use anyhow::{Context, Result};
 use chrono::Utc;
