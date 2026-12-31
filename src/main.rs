@@ -80,10 +80,10 @@ async fn main() {
         }
     }
 
-    //Get or generate secret for JWT if password set
+    //Get or generate secret for JWT if password set. Tokens are signed with a key made from it and the password.
     if !helipad_config.password.is_empty() {
         helipad_config.secret = match dbif::get_or_create_jwt_secret(&helipad_config.database_file_path) {
-            Ok(secret) => secret,
+            Ok(secret) => auth::session_key(&secret, &helipad_config.password),
             Err(e) => {
                 eprintln!("Warning: Failed to get JWT secret from database: {}", e);
                 return;

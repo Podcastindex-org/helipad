@@ -10,9 +10,11 @@ use axum_extra::extract::cookie::{CookieJar, Cookie};
 use chrono::{TimeDelta, Utc};
 use crate::AppState;
 use crate::template::HtmlTemplate;
+use data_encoding::HEXLOWER;
 use jsonwebtoken::{Algorithm, Header, DecodingKey, EncodingKey, Validation};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use sha2::{Digest, Sha256};
 
 // JWT session times
 const JWT_SESSION_HOURS: i64 = 1;             // 1 hour for normal login
@@ -31,6 +33,12 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     }
 
     diff == 0
+}
+
+//Derive the key that signs session tokens from the stored secret and the password,
+//so changing the password ends every existing session
+pub fn session_key(secret: &str, password: &str) -> String {
+    HEXLOWER.encode(&Sha256::digest(format!("{}:{}", secret, password)))
 }
 
 //Structs and Enums ------------------------------------------------------------------------------------------
@@ -287,6 +295,17 @@ pub async fn api_v1_login(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn changing_the_password_ends_sessions() {
+        let key = session_key("secret", "old password");
+        let jar = CookieJar::new().add(new_jwt_cookie(key.clone(), true));
+
+        assert!(verify_jwt_cookie(&jar, &key).is_some());
+        assert!(verify_jwt_cookie(&jar, &session_key("secret", "old password")).is_some()); // restart
+        assert!(verify_jwt_cookie(&jar, &session_key("secret", "new password")).is_none());
+        assert!(verify_jwt_cookie(&jar, &"secret".to_string()).is_none());
+    }
 
     #[test]
     fn detects_cross_origin_requests() {
