@@ -35,7 +35,7 @@ fn connect_to_database(init: bool, filepath: &str) -> Result<Connection, Box<dyn
             match set_database_file_permissions(filepath) {
                 Ok(_) => {},
                 Err(e) => {
-                    eprintln!("{:#?}", e);
+                    eprintln!("Unable to set permissions on database file: [{}].  Error: {:#?}.", filepath, e);
                 }
             }
             println!("Using database file: [{}]", filepath);
@@ -46,27 +46,11 @@ fn connect_to_database(init: bool, filepath: &str) -> Result<Connection, Box<dyn
     }
 }
 
-//Set permissions on the database file
-fn set_database_file_permissions(filepath: &str) -> Result<bool, Box<dyn Error>> {
-
-    match std::fs::File::open(filepath) {
-        Ok(fh) => {
-            match fh.metadata() {
-                Ok(metadata) => {
-                    let mut perms = metadata.permissions();
-                    perms.set_mode(0o666);
-                    println!("Set file permission to: [666] on database file: [{}]", filepath);
-                    Ok(true)
-                },
-                Err(e) => {
-                    Err(Box::new(HydraError(format!("Error getting metadata from database file handle: [{}].  Error: {:#?}.", filepath, e))))
-                }
-            }
-        },
-        Err(e) => {
-            Err(Box::new(HydraError(format!("Error opening database file handle: [{}] for permissions setting.  Error: {:#?}.", filepath, e))))
-        }
-    }
+//Limit the database file to its owner, since it holds the login secret and webhook tokens
+fn set_database_file_permissions(filepath: &str) -> Result<(), Box<dyn Error>> {
+    std::fs::set_permissions(filepath, std::fs::Permissions::from_mode(0o600))?;
+    println!("Set file permission to: [600] on database file: [{}]", filepath);
+    Ok(())
 }
 
 fn table_exists(conn: &Connection, table_name: &str) -> Result<bool, Box<dyn Error>> {
