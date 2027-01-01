@@ -62,6 +62,29 @@ async fn main() {
     //Bring in the configuration info
     let mut helipad_config = HelipadConfig::load();
 
+    let binding = format!("0.0.0.0:{}", &helipad_config.listen_port);
+    let listener = tokio::net::TcpListener::bind(&binding).await.unwrap();
+
+    //If a "run as" user is set in the "HELIPAD_RUNAS_USER" environment variable, then switch to that user
+    //and drop root privileges after we've bound to the low range socket, but before
+    //we create any files so that they belong to that user
+    match env::var("HELIPAD_RUNAS_USER") {
+        Ok(runas_user) => {
+            match set_user_group(runas_user.as_str(), "nogroup") {
+                Ok(_) => {
+                    println!("RunAs: {}", runas_user.as_str());
+                }
+                Err(e) => {
+                    eprintln!("RunAs Error: {} - Check that your HELIPAD_RUNAS_USER env var is set correctly.", e);
+                    std::process::exit(4);
+                }
+            }
+        }
+        Err(_) => {
+            eprintln!("ALERT: Use the HELIPAD_RUNAS_USER env var to avoid running as root.");
+        }
+    }
+
     //Create the database file
     match dbif::create_database(&helipad_config.database_file_path) {
         Ok(_) => {
@@ -127,27 +150,7 @@ async fn main() {
     tokio::spawn(poller::poller(helipad_config.clone(), state.ws_tx.clone()));
     tokio::spawn(poller::subscribe_invoices(helipad_config.clone(), state.ws_tx.clone(), shared_settings.clone()));
 
-    let binding = format!("0.0.0.0:{}", &state.helipad_config.listen_port);
     let app = routes::router(state);
-    let listener = tokio::net::TcpListener::bind(&binding).await.unwrap();
-
-    //If a "run as" user is set in the "HELIPAD_RUN_AS" environment variable, then switch to that user
-    //and drop root privileges after we've bound to the low range socket
-    match env::var("HELIPAD_RUNAS_USER") {
-        Ok(runas_user) => {
-            match set_user_group(runas_user.as_str(), "nogroup") {
-                Ok(_) => {
-                    println!("RunAs: {}", runas_user.as_str());
-                }
-                Err(e) => {
-                    eprintln!("RunAs Error: {} - Check that your HELIPAD_RUNAS_USER env var is set correctly.", e);
-                }
-            }
-        }
-        Err(_) => {
-            eprintln!("ALERT: Use the HELIPAD_RUNAS_USER env var to avoid running as root.");
-        }
-    }
 
     println!("\nHelipad is listening on http://{}", binding);
     axum::serve(listener, app).await.unwrap();
