@@ -202,12 +202,16 @@ fn get_cln_config(server_config: &Config) -> LightningConfig {
     LightningConfig::Cln(cln_config)
 }
 
-
 fn get_lightning_config(server_config: &Config) -> LightningConfig {
-    let lightning_type = server_config.lightning_type.clone().unwrap_or_else(|| "LND".to_string());
-    let lightning_type = lightning_type.to_uppercase();
+    println!("\nDiscovering lightning type...");
 
-    match lightning_type.as_str() {
+    let lightning_type = discover_setting_with_default(
+        "HELIPAD_LIGHTNING_TYPE",
+        server_config.lightning_type.as_deref(),
+        "LND",
+    );
+
+    match lightning_type.to_uppercase().as_str() {
         "CLN" => get_cln_config(server_config),
         "LND" | _ => get_lnd_config(server_config), // default to LND
     }
