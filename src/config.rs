@@ -72,72 +72,40 @@ impl HelipadConfig {
 
         //LISTEN PORT -----
         println!("\nDiscovering listen port...");
-        let mut listen_port = String::from(HELIPAD_STANDARD_PORT);
         let args: Vec<String> = env::args().collect();
-        let env_listen_port = std::env::var("HELIPAD_LISTEN_PORT");
-        //First try from the environment
-        if env_listen_port.is_ok() {
-            listen_port = env_listen_port.unwrap();
-            println!(" - Using environment var(HELIPAD_LISTEN_PORT): [{}]", listen_port);
-        } else if server_config.listen_port.is_some() {
-            //If that fails, try from the config file
-            listen_port = server_config.listen_port.unwrap().to_string();
-            println!(" - Using config file({}): [{}]", HELIPAD_CONFIG_FILE, listen_port);
+        let config_listen_port = server_config.listen_port.map(|port| port.to_string());
+        //The command line arg is only used when the environment and config file don't set a port
+        if let Some(value) = discover_setting("HELIPAD_LISTEN_PORT", config_listen_port.as_deref()) {
+            helipad_config.listen_port = value;
         } else if let Some(arg_port) = args.get(1) {
-            //If that fails, try from the command line
-            arg_port.clone_into(&mut listen_port);
-            println!(" - Using arg from command line: [{}]", listen_port);
+            helipad_config.listen_port.clone_from(arg_port);
+            println!(" - Using arg from command line: [{}]", helipad_config.listen_port);
         } else {
-            //If everything fails, then just use the default port
-            println!(" - Nothing else found. Using default: [{}]...", listen_port);
+            helipad_config.listen_port = String::from(HELIPAD_STANDARD_PORT);
+            println!(" - Nothing else found. Using default: [{}]", helipad_config.listen_port);
         }
-        helipad_config.listen_port.clone_from(&listen_port);
 
         //DATABASE FILE -----
-        //First try to get the database file location from the environment
+        //The database file always has a default, so this always resolves
         println!("\nDiscovering database location...");
-        let env_database_file_path = std::env::var("HELIPAD_DATABASE_DIR");
-        if env_database_file_path.is_ok() {
-            helipad_config.database_file_path = env_database_file_path.unwrap();
-            println!(" - Using environment var(HELIPAD_DATABASE_DIR): [{}]", helipad_config.database_file_path);
-        } else {
-            //If that fails, try to get it from the config file
-            if server_config.database_dir.is_some() {
-                helipad_config.database_file_path = server_config.database_dir.clone().unwrap().to_string();
-                println!(" - Using config file({}): [{}]", HELIPAD_CONFIG_FILE, helipad_config.database_file_path);
-            } else {
-                //If that fails just fall back to the local directory
-                helipad_config.database_file_path = HELIPAD_DATABASE_DIR.to_string();
-                println!(" - Nothing else found. Using default: [{}]", helipad_config.database_file_path);
-            }
-        }
+        helipad_config.database_file_path = discover_setting_with_default(
+            "HELIPAD_DATABASE_DIR",
+            server_config.database_dir.as_deref(),
+            HELIPAD_DATABASE_DIR,
+        );
 
         //SOUND DIR
         //Get the directory to store boost sounds in
         println!("\nDiscovering sound directory...");
-        if let Ok(sound_dir) = std::env::var("HELIPAD_SOUND_DIR") {
-            helipad_config.sound_path.clone_from(&sound_dir);
-            println!(" - Using environment var(HELIPAD_SOUND_DIR): [{}]", helipad_config.sound_path);
-        }
-        else if let Some(sound_dir) = server_config.sound_dir {
-            helipad_config.sound_path.clone_from(&sound_dir);
-            println!(" - Using config var(sound_dir): [{}]", helipad_config.sound_path);
-        }
-        else {
-            helipad_config.sound_path = HELIPAD_SOUND_DIR.to_string();
-            println!(" - Using default: [{}]", helipad_config.sound_path);
-        }
+        helipad_config.sound_path = discover_setting_with_default(
+            "HELIPAD_SOUND_DIR",
+            server_config.sound_dir.as_deref(),
+            HELIPAD_SOUND_DIR,
+        );
 
         //PASSWORD -----
         //Get the configured password for Helipad
-        let env_password = std::env::var("HELIPAD_PASSWORD");
-        if env_password.is_ok() {
-            helipad_config.password = env_password.unwrap();
-            println!("Found password in environment var(HELIPAD_PASSWORD)");
-        } else if server_config.password.is_some() {
-            helipad_config.password = server_config.password.unwrap();
-            println!("Found password in config file({})", HELIPAD_CONFIG_FILE);
-        }
+        helipad_config.password = discover_private_setting("HELIPAD_PASSWORD", server_config.password.as_deref()).unwrap_or_default();
 
         if helipad_config.password.is_empty() {
             println!("No password set: replying to boosts from the node is disabled");
@@ -181,53 +149,30 @@ fn get_lnd_config(server_config: &Config) -> LightningConfig {
         cert_path: "".to_string(),
     };
 
-    //Get the macaroon and cert files.  Look in the local directory first as an override.
-    //If the files are not found in the currect working directory, look for them at their
-    //normal LND directory locations
+    //Get the macaroon and cert files from the environment or the config file,
+    //falling back to their normal LND directory locations
     println!("\nDiscovering LND macaroon file path...");
-    let env_macaroon_path = std::env::var("LND_MACAROON");
-    let legacy_env_macaroon_path = std::env::var("LND_ADMINMACAROON");
-    //First try from the environment.
-    if env_macaroon_path.is_ok() {
-        lnd_config.macaroon_path = env_macaroon_path.unwrap();
-        println!(" - Trying environment var(LND_MACAROON): [{}]", lnd_config.macaroon_path);
-    } else if legacy_env_macaroon_path.is_ok() {
-        lnd_config.macaroon_path = legacy_env_macaroon_path.unwrap();
-        println!(" - Trying environment var(LND_ADMINMACAROON): [{}]", lnd_config.macaroon_path);
-    } else if server_config.lnd_macaroon.is_some() || server_config.macaroon.is_some() {
-        lnd_config.macaroon_path = server_config.lnd_macaroon.clone().or(server_config.macaroon.clone()).unwrap();
-        println!(" - Trying config file({}): [{}]", HELIPAD_CONFIG_FILE, lnd_config.macaroon_path);
-    } else {
-        lnd_config.macaroon_path = String::from(LND_STANDARD_MACAROON_LOCATION);
-        println!(" - Trying LND default: [{}]", lnd_config.macaroon_path);
-    }
+    let config_macaroon = server_config.lnd_macaroon.as_deref().or(server_config.macaroon.as_deref());
+    //The old environment var name is still accepted when the new one isn't set
+    lnd_config.macaroon_path = discover_setting("LND_MACAROON", None)
+        .or_else(|| discover_setting("LND_ADMINMACAROON", config_macaroon))
+        .unwrap_or_else(|| {
+            println!(" - Nothing else found. Using default: [{}]", LND_STANDARD_MACAROON_LOCATION);
+            LND_STANDARD_MACAROON_LOCATION.to_string()
+        });
 
     println!("\nDiscovering LND certificate file path...");
-    let env_cert_path = std::env::var("LND_TLSCERT");
-    if env_cert_path.is_ok() {
-        lnd_config.cert_path = env_cert_path.unwrap();
-        println!(" - Trying environment var(LND_TLSCERT): [{}]", lnd_config.cert_path);
-    } else if server_config.lnd_cert.is_some() || server_config.cert.is_some() {
-        lnd_config.cert_path = server_config.lnd_cert.clone().or(server_config.cert.clone()).unwrap();
-        println!(" - Trying config file({}): [{}]", HELIPAD_CONFIG_FILE, lnd_config.cert_path);
-    } else {
-        lnd_config.cert_path = String::from(LND_STANDARD_TLSCERT_LOCATION);
-        println!(" - Trying LND default: [{}]", lnd_config.cert_path);
-    }
+    lnd_config.cert_path = discover_setting_with_default(
+        "LND_TLSCERT",
+        server_config.lnd_cert.as_deref().or(server_config.cert.as_deref()),
+        LND_STANDARD_TLSCERT_LOCATION,
+    );
 
     //Get the url connection string of the lnd node
+    //LND_URL is usually written without a scheme, e.g. "127.0.0.1:10009"
     println!("\nDiscovering LND node address...");
-    let env_lnd_url = std::env::var("LND_URL");
-    if env_lnd_url.is_ok() {
-        lnd_config.node_address = "https://".to_owned() + env_lnd_url.unwrap().as_str();
-        println!(" - Trying environment var(LND_URL): [{}]", lnd_config.node_address);
-    } else if server_config.lnd_url.is_some() {
-        lnd_config.node_address = server_config.lnd_url.clone().unwrap();
-        println!(" - Trying config file({}): [{}]", HELIPAD_CONFIG_FILE, lnd_config.node_address);
-    } else {
-        lnd_config.node_address = String::from(LND_STANDARD_GRPC_URL);
-        println!(" - Trying localhost default: [{}].", lnd_config.node_address);
-    }
+    let lnd_url = discover_setting_with_default("LND_URL", server_config.lnd_url.as_deref(), LND_STANDARD_GRPC_URL);
+    lnd_config.node_address = with_default_scheme(&lnd_url);
 
     LightningConfig::Lnd(lnd_config)
 }
@@ -242,46 +187,17 @@ fn get_cln_config(server_config: &Config) -> LightningConfig {
 
     //Get the url connection string of the cln node
     println!("\nDiscovering CLN node address...");
-    let env_cln_url = std::env::var("CLN_URL");
-    if env_cln_url.is_ok() {
-        cln_config.node_address = env_cln_url.unwrap();
-        println!(" - Trying environment var(CLN_URL): [{}]", cln_config.node_address);
-    } else if server_config.cln_url.is_some() {
-        cln_config.node_address = server_config.cln_url.clone().unwrap();
-        println!(" - Trying config file({}): [{}]", HELIPAD_CONFIG_FILE, cln_config.node_address);
-    }
+    cln_config.node_address = discover_setting_with_default("CLN_URL", server_config.cln_url.as_deref(), "");
 
     println!("\nDiscovering CLN certificate file path...");
-    let env_cert_path = std::env::var("CLN_CERT");
-    //First try from the environment
-    if env_cert_path.is_ok() {
-        cln_config.cert_path = env_cert_path.unwrap();
-        println!(" - Trying environment var(CLN_CERT): [{}]", cln_config.cert_path);
-    } else if server_config.cln_cert.is_some() {
-        cln_config.cert_path = server_config.cln_cert.clone().unwrap();
-        println!(" - Trying config file({}): [{}]", HELIPAD_CONFIG_FILE, cln_config.cert_path);
-    }
+    cln_config.cert_path = discover_setting_with_default("CLN_CERT", server_config.cln_cert.as_deref(), "");
 
     println!("\nDiscovering CLN key file path...");
-    let env_key_path = std::env::var("CLN_KEY");
-    if env_key_path.is_ok() {
-        cln_config.key_path = env_key_path.unwrap();
-        println!(" - Trying environment var(CLN_KEY): [{}]", cln_config.key_path);
-    } else if server_config.cln_key.is_some() {
-        cln_config.key_path = server_config.cln_key.clone().unwrap();
-        println!(" - Trying config file({}): [{}]", HELIPAD_CONFIG_FILE, cln_config.key_path);
-    }
+    cln_config.key_path = discover_setting_with_default("CLN_KEY", server_config.cln_key.as_deref(), "");
 
-    //Get the url connection string of the lnd node
+    //Get the cacert file path of the cln node
     println!("\nDiscovering CLN cacert file path...");
-    let env_cacert_path = std::env::var("CLN_CACERT");
-    if env_cacert_path.is_ok() {
-        cln_config.cacert_path = env_cacert_path.unwrap();
-        println!(" - Trying environment var(CLN_CACERT): [{}]", cln_config.cacert_path);
-    } else if server_config.cln_cacert.is_some() {
-        cln_config.cacert_path = server_config.cln_cacert.clone().unwrap();
-        println!(" - Trying config file({}): [{}]", HELIPAD_CONFIG_FILE, cln_config.cacert_path);
-    }
+    cln_config.cacert_path = discover_setting_with_default("CLN_CACERT", server_config.cln_cacert.as_deref(), "");
 
     LightningConfig::Cln(cln_config)
 }
@@ -297,12 +213,76 @@ fn get_lightning_config(server_config: &Config) -> LightningConfig {
     }
 }
 
-//Read an on/off setting from the environment, then the config file, then the default
+//Try to discover a setting from the environment, then the config file.
+//Blank environment values count as not set, so they fall through to the config file.
+fn discover_setting(env_name: &str, config_value: Option<&str>) -> Option<String> {
+    if let Ok(value) = env::var(env_name) {
+        let value = value.trim().to_string();
+        if !value.is_empty() {
+            println!(" - Using environment var({}): [{}]", env_name, value);
+            return Some(value);
+        }
+    }
+
+    if let Some(value) = config_value {
+        let value = value.trim();
+        if !value.is_empty() {
+            println!(" - Using config file({}): [{}]", HELIPAD_CONFIG_FILE, value);
+            return Some(value.to_string());
+        }
+    }
+
+    None
+}
+
+//Same as discover_setting, but with a default value.
+fn discover_setting_with_default(env_name: &str, config_value: Option<&str>, default: &str) -> String {
+    discover_setting(env_name, config_value).unwrap_or_else(|| {
+        println!(" - Nothing else found. Using default: [{}]", default);
+        default.to_string()
+    })
+}
+
+//Try to discover a secret setting from the environment, then the config file.
+//The value is never logged. Blank values count as not set, so they fall through.
+fn discover_private_setting(env_name: &str, config_value: Option<&str>) -> Option<String> {
+    if let Ok(value) = env::var(env_name) {
+        if !value.trim().is_empty() {
+            println!(" - Using environment var({})", env_name);
+            return Some(value);
+        }
+    }
+
+    if let Some(value) = config_value {
+        if !value.trim().is_empty() {
+            println!(" - Using config file({})", HELIPAD_CONFIG_FILE);
+            return Some(value.to_string());
+        }
+    }
+
+    None
+}
+
+//LND_URL and similar settings are usually given as "host:port" without a scheme.
+//gRPC needs the scheme to be present, so assume https when it is missing.
+fn with_default_scheme(value: &str) -> String {
+    if value.contains("://") {
+        value.to_string()
+    } else {
+        format!("https://{}", value)
+    }
+}
+
+//Read an on/off setting from the environment, then the config file, then the default.
+//The parsed value is logged so a typo like "ture" shows up as [false].
 fn discover_bool_setting(env_name: &str, config_value: Option<bool>, default: bool) -> bool {
-    if let Ok(value) = std::env::var(env_name) {
-        let enabled = matches!(value.to_lowercase().as_str(), "1" | "true" | "yes" | "on");
-        println!(" - Using environment var({}): [{}]", env_name, enabled);
-        return enabled;
+    if let Ok(value) = env::var(env_name) {
+        let value = value.trim();
+        if !value.is_empty() {
+            let enabled = is_enabled(value);
+            println!(" - Using environment var({}): [{}]", env_name, enabled);
+            return enabled;
+        }
     }
 
     if let Some(value) = config_value {
@@ -312,4 +292,113 @@ fn discover_bool_setting(env_name: &str, config_value: Option<bool>, default: bo
 
     println!(" - Nothing else found. Using default: [{}]", default);
     default
+}
+
+//Values accepted as "on" for on/off settings
+fn is_enabled(value: &str) -> bool {
+    matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn discover_setting_prefers_env_then_config_then_default() {
+        let env_name = "HELIPAD_TEST_DISCOVER_SETTING_UNSET";
+        env::remove_var(env_name);
+
+        assert_eq!(discover_setting_with_default(env_name, Some("config"), "default"), "config");
+        assert_eq!(discover_setting_with_default(env_name, None, "default"), "default");
+    }
+
+    #[test]
+    fn discover_setting_uses_env_over_config_and_default() {
+        let env_name = "HELIPAD_TEST_DISCOVER_SETTING_SET";
+        env::set_var(env_name, "env");
+
+        let result = discover_setting_with_default(env_name, Some("config"), "default");
+
+        env::remove_var(env_name);
+
+        assert_eq!(result, "env");
+    }
+
+    #[test]
+    fn discover_setting_ignores_blank_environment_value() {
+        let env_name = "HELIPAD_TEST_DISCOVER_SETTING_BLANK";
+        env::set_var(env_name, "   ");
+
+        let result = discover_setting_with_default(env_name, Some("config"), "default");
+
+        env::remove_var(env_name);
+
+        assert_eq!(result, "config");
+    }
+
+    #[test]
+    fn discover_setting_ignores_blank_config_value() {
+        let env_name = "HELIPAD_TEST_DISCOVER_SETTING_BLANK_CONFIG";
+        env::remove_var(env_name);
+
+        assert_eq!(discover_setting_with_default(env_name, Some("   "), "default"), "default");
+        assert_eq!(discover_setting_with_default(env_name, Some(""), "default"), "default");
+    }
+
+    #[test]
+    fn discover_private_setting_skips_blank_values_and_keeps_spaces() {
+        let env_name = "HELIPAD_TEST_DISCOVER_PRIVATE_SETTING";
+        env::remove_var(env_name);
+
+        assert_eq!(discover_private_setting(env_name, None), None);
+        assert_eq!(discover_private_setting(env_name, Some("  ")), None);
+        assert_eq!(discover_private_setting(env_name, Some("config")), Some("config".to_string()));
+
+        env::set_var(env_name, "  env  ");
+        let from_env = discover_private_setting(env_name, Some("config"));
+
+        env::set_var(env_name, "   ");
+        let from_blank_env = discover_private_setting(env_name, Some("config"));
+
+        env::remove_var(env_name);
+
+        assert_eq!(from_env, Some("  env  ".to_string())); // password spaces are part of the password
+        assert_eq!(from_blank_env, Some("config".to_string())); // blank env falls through
+    }
+
+    #[test]
+    fn with_default_scheme_adds_https_only_when_missing() {
+        assert_eq!(with_default_scheme("127.0.0.1:10009"), "https://127.0.0.1:10009");
+        assert_eq!(with_default_scheme("mynode.example.com:10009"), "https://mynode.example.com:10009");
+        assert_eq!(with_default_scheme("https://127.0.0.1:10009"), "https://127.0.0.1:10009");
+        assert_eq!(with_default_scheme("http://127.0.0.1:8080"), "http://127.0.0.1:8080");
+        assert_eq!(
+            with_default_scheme(LND_STANDARD_GRPC_URL),
+            LND_STANDARD_GRPC_URL.to_string()
+        );
+    }
+
+    #[test]
+    fn discover_bool_setting_parses_env_and_falls_through() {
+        let env_name = "HELIPAD_TEST_DISCOVER_BOOL_SETTING";
+        env::remove_var(env_name);
+
+        assert!(!discover_bool_setting(env_name, None, false));
+        assert!(discover_bool_setting(env_name, Some(true), false));
+
+        env::set_var(env_name, "  YES ");
+        let from_env = discover_bool_setting(env_name, Some(false), false);
+
+        env::set_var(env_name, "ture");
+        let from_typo = discover_bool_setting(env_name, Some(true), true);
+
+        env::set_var(env_name, "");
+        let from_blank = discover_bool_setting(env_name, Some(true), false);
+
+        env::remove_var(env_name);
+
+        assert!(from_env);
+        assert!(!from_typo);
+        assert!(from_blank);
+    }
 }
